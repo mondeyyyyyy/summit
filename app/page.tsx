@@ -44,6 +44,7 @@ export default function DashboardPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null)
   const { toast } = useToast()
+  const { confirm: confirmDialog } = useConfirm()
   const prevJobs = useRef<Map<string, Job> | null>(null)
 
   const notify = useCallback((message: string, type: "success" | "error") => {
@@ -174,7 +175,7 @@ export default function DashboardPage() {
     <Shell>
       <div className="mb-8 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-stone-100 truncate">
+          <h1 className="text-xl sm:text-2xl font-bold text-stone-50 truncate">
             {greeting}, {me?.username ?? ""}
           </h1>
           <p className="mt-1 text-sm text-stone-500">Here's what's happening with your accounts</p>
@@ -335,6 +336,24 @@ export default function DashboardPage() {
           <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-400">
             {jobs.length}
           </span>
+        )}
+        {jobs.filter(j => j.status === "running" || j.status === "queued").length > 1 && (
+          <button onClick={async () => {
+            const ok = await confirmDialog({
+              title: "Cancel all jobs",
+              message: `Cancel all ${jobs.filter(j => j.status === "running" || j.status === "queued").length} active jobs? This cannot be undone.`,
+              confirm: "Cancel all",
+              destructive: true,
+            })
+            if (!ok) return
+            for (const j of jobs.filter(j => j.status === "running" || j.status === "queued")) {
+              try { await api.cancelJob(j.id) } catch {}
+            }
+            toast("All jobs cancelled", "success")
+            refresh()
+          }} className="ml-auto text-xs text-stone-500 hover:text-red-400 transition-colors">
+            Cancel all
+          </button>
         )}
       </div>
       {jobs.length === 0 ? (

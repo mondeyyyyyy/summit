@@ -232,8 +232,22 @@ export default function AccountsPage() {
     })
   }
 
+  const selectAllBatch = () => {
+    if (batchSelected.size === filteredAccounts.length) {
+      setBatchSelected(new Set())
+    } else {
+      setBatchSelected(new Set(filteredAccounts.map(a => a.id)))
+    }
+  }
+
   const startBatch = async () => {
     if (batchSelected.size === 0 || batchRunning) return
+    const go = await confirm({
+      title: "Batch start",
+      message: `Sign in and start all tasks on ${batchSelected.size} account${batchSelected.size !== 1 ? "s" : ""}?`,
+      confirm: "Start all",
+    })
+    if (!go) return
     setBatchRunning(true)
     const ids = Array.from(batchSelected)
     let ok = 0, fail = 0
@@ -549,7 +563,7 @@ export default function AccountsPage() {
                       <div key={acc.id} className={`flex items-center gap-3 rounded-xl border p-4 transition-all ${
                         batchSelected.has(acc.id) ? "border-amber-500/40 bg-amber-500/5" : "border-stone-800 bg-stone-900"
                       }`}>
-                        <button onClick={() => toggleBatch(acc.id)} className="shrink-0">
+                        <button onClick={() => toggleBatch(acc.id)} aria-label={batchSelected.has(acc.id) ? `Deselect ${acc.alias || acc.name}` : `Select ${acc.alias || acc.name}`} className="shrink-0">
                           {batchSelected.has(acc.id)
                             ? <CheckSquare className="h-4 w-4 text-amber-400" />
                             : <Square className="h-4 w-4 text-stone-600 hover:text-stone-400" />}
@@ -627,6 +641,9 @@ export default function AccountsPage() {
           ) : (
             <>
               <span className="text-sm text-stone-300">{batchSelected.size} selected</span>
+              <button onClick={selectAllBatch} className="text-xs text-amber-400 hover:text-amber-300">
+                {batchSelected.size === filteredAccounts.length ? "Deselect all" : "Select all"}
+              </button>
               <button onClick={startBatch} className="btn-primary flex items-center gap-1.5 text-sm py-2 px-4">
                 <Play className="h-3.5 w-3.5" /> Start all
               </button>

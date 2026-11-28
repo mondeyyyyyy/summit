@@ -416,6 +416,7 @@ export default function SchedulesPage() {
                     {stripBrand(s.platform_name)} · {s.day.charAt(0).toUpperCase() + s.day.slice(1)} at {String(s.hour).padStart(2, "0")}:{String(s.minute).padStart(2, "0")}
                     {s.task && ` · ${s.task}`}
                     {s.runs_left != null && ` · ${s.runs_left} left`}
+                    {s.enabled && s.day === todayName && <NextRun hour={s.hour} minute={s.minute} />}
                   </div>
                 </div>
                 <button onClick={() => {
@@ -538,4 +539,20 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       {children}
     </div>
   )
+}
+
+function NextRun({ hour, minute }: { hour: number; minute: number }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => tick(t => t + 1), 60000)
+    return () => clearInterval(id)
+  }, [])
+  const now = new Date()
+  const target = new Date(now)
+  target.setHours(hour, minute, 0, 0)
+  if (target <= now) return <> · <span className="text-stone-600">ran today</span></>
+  const diff = Math.floor((target.getTime() - now.getTime()) / 60000)
+  const h = Math.floor(diff / 60)
+  const m = diff % 60
+  return <> · <span className="text-emerald-500/70">in {h > 0 ? `${h}h ` : ""}{m}m</span></>
 }

@@ -175,9 +175,10 @@ export default function HistoryPage() {
                       )}
                       <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                         e.via === "schedule" ? "bg-amber-500/20 text-amber-300"
+                          : e.via === "summit" ? "bg-emerald-500/20 text-emerald-300"
                           : "bg-stone-700 text-stone-300"
                       }`}>
-                        {e.via === "schedule" ? "schedule" : "manual"}
+                        {e.via === "schedule" ? "schedule" : e.via === "summit" ? "summit" : "manual"}
                       </span>
                       <span className="text-xs text-stone-600 shrink-0" title={new Date(e.at).toLocaleString()}>
                         {timeAgo(e.at)}
