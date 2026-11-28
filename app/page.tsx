@@ -274,7 +274,7 @@ export default function DashboardPage() {
                 <span className="text-xs text-stone-500 shrink-0">{stripBrand(entry.platform_name)}</span>
                 <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                   entry.via === "schedule" ? "bg-amber-500/20 text-amber-300" : "bg-stone-700 text-stone-300"
-                }`}>{entry.via}</span>
+                }`}>{entry.via === "api" ? "manual" : entry.via}</span>
                 <span className="text-xs text-stone-600 shrink-0">{timeAgo(entry.at)}</span>
               </div>
             ))}
@@ -331,6 +331,10 @@ function JobCard({ job, onAction }: { job: Job; onAction: () => void }) {
   const statusColor = job.status === "running" ? "text-emerald-400" : job.status === "queued" ? "text-amber-400" : "text-stone-400"
   const timeSpent = job.progress?.time_spent
   const timeStr = timeSpent ? `${Math.floor(timeSpent / 60)}m ${timeSpent % 60}s` : null
+  const eta = (timeSpent && pct > 5) ? Math.round((timeSpent / pct) * (100 - pct)) : null
+  const etaStr = eta ? `~${Math.floor(eta / 60)}m ${eta % 60}s left` : null
+  const elapsed = job.created_at ? Math.floor((Date.now() - new Date(job.created_at).getTime()) / 1000) : null
+  const elapsedStr = elapsed ? `${Math.floor(elapsed / 60)}m ${elapsed % 60}s total` : null
 
   return (
     <div className="card">
@@ -362,8 +366,10 @@ function JobCard({ job, onAction }: { job: Job; onAction: () => void }) {
               {job.status}
             </span>
             {job.position != null && <span className="text-stone-500">Queue: #{job.position}/{job.queue_length}</span>}
-            {timeStr && <><span className="text-stone-700">·</span><span className="text-stone-500">{timeStr}</span></>}
-            {job.created_at && <><span className="text-stone-700">·</span><span className="text-stone-600">{timeAgo(job.created_at)}</span></>}
+            {timeStr && <><span className="text-stone-700">·</span><span className="text-stone-500">{timeStr} active</span></>}
+            {elapsedStr && <><span className="text-stone-700">·</span><span className="text-stone-500">{elapsedStr}</span></>}
+            {etaStr && <><span className="text-stone-700">·</span><span className="text-emerald-500/70">{etaStr}</span></>}
+            {!etaStr && job.created_at && <><span className="text-stone-700">·</span><span className="text-stone-600">{timeAgo(job.created_at)}</span></>}
           </div>
         </div>
         <div className="flex gap-0.5 shrink-0">

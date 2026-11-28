@@ -109,7 +109,7 @@ export default function HistoryPage() {
         {vias.length > 1 && (
           <select value={viaFilter} onChange={(e) => setViaFilter(e.target.value)} className="input w-auto">
             <option value="">All sources</option>
-            {vias.map(v => <option key={v} value={v}>{v}</option>)}
+            {vias.map(v => <option key={v} value={v}>{v === "api" ? "manual" : v}</option>)}
           </select>
         )}
       </div>
@@ -167,7 +167,7 @@ export default function HistoryPage() {
                         e.via === "schedule" ? "bg-amber-500/20 text-amber-300"
                           : "bg-stone-700 text-stone-300"
                       }`}>
-                        {e.via}
+                        {e.via === "api" ? "manual" : e.via}
                       </span>
                       <span className="text-xs text-stone-600 shrink-0" title={new Date(e.at).toLocaleString()}>
                         {timeAgo(e.at)}

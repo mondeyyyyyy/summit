@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server"
 import { getSession } from "@/lib/session"
 import { getUser, addPlatform, addSchedule, removeSchedule, addAccountId, removeAccountId, syncScheduleIds, syncAccountIds, countAccountSlots } from "@/lib/users"
 import { getJobsUsedToday, incrementJobsToday } from "@/lib/job-tracker"
+import { trackJobStart, recordJobDone } from "@/lib/community"
 
 const BASE = "https://senai.uk/api/v1"
 
@@ -80,6 +81,10 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       }
       if (apiPath.match(/^\/logins\/[^/]+\/start$/)) {
         incrementJobsToday(session.id)
+        const jobs = Array.isArray(data) ? data : [data]
+        for (const j of jobs) {
+          if (j?.id) trackJobStart(j.id, session.id, user.username)
+        }
       }
     } catch {}
   }
@@ -91,14 +96,46 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
     if (schedDel) removeSchedule(session.id, schedDel[1])
   }
 
+  // Track account ownership from login completion
+  if (proxyRes.ok && req.method === "GET" && apiPath.match(/^\/logins\/[^/]+$/) && data?.account?.id) {
+    addAccountId(session.id, data.account.id)
+  }
+
+  // Track job completions for community feed
+  if (proxyRes.ok && req.method === "GET") {
+    if (apiPath === "/jobs") {
+      const arr = Array.isArray(data) ? data : (data as { jobs?: unknown }).jobs
+      if (Array.isArray(arr)) {
+        for (const j of arr as { id: string; status: string; task: string; platform: string; platform_name: string; finished_at: string | null }[]) {
+          if (j.status === "done" && j.finished_at) recordJobDone(j.id, j.task, j.platform, j.platform_name)
+        }
+      }
+    }
+    const jobMatch = apiPath.match(/^\/jobs\/([^/]+)$/)
+    if (jobMatch && data?.status === "done" && data?.finished_at) {
+      recordJobDone(jobMatch[1], data.task, data.platform, data.platform_name)
+    }
+  }
+
   // Per-user data isolation: non-admins only see their own data, admins can opt in with ?mine=true
   if (proxyRes.ok && req.method === "GET" && (user.role !== "admin" || mineOnly)) {
     if (apiPath === "/accounts") {
       const arr = Array.isArray(data) ? data : (data as { accounts?: unknown }).accounts
       if (Array.isArray(arr)) {
-        const filtered = user.accountIds.length > 0
-          ? arr.filter((a: { id: string; platform: string }) => user.accountIds.includes(a.id))
-          : arr.filter((a: { id: string; platform: string }) => user.platforms.includes(a.platform))
+        let filtered: typeof arr
+        if (user.accountIds.length > 0) {
+          filtered = arr.filter((a: { id: string }) => user.accountIds.includes(a.id))
+          // Detect corrupted accountIds: admin has ALL accounts but shouldn't
+          if (filtered.length === arr.length && arr.length > 1 && user.role === "admin") {
+            syncAccountIds(session.id, [])
+            filtered = arr
+          }
+        } else {
+          filtered = arr.filter((a: { id: string; platform: string }) => user.platforms.includes(a.platform))
+        }
+        if (filtered.length > 0 && filtered.length < arr.length) {
+          syncAccountIds(session.id, filtered.map((a: { id: string }) => a.id))
+        }
         return Response.json(Array.isArray(data) ? filtered : { ...(data as object), accounts: filtered }, { status: proxyRes.status })
       }
     }
@@ -106,6 +143,9 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       const arr = Array.isArray(data) ? data : (data as { schedules?: unknown }).schedules
       if (Array.isArray(arr)) {
         const filtered = arr.filter((s: { id: string }) => user.scheduleIds.includes(s.id))
+        if (filtered.length > 0 && filtered.length < arr.length) {
+          syncScheduleIds(session.id, filtered.map((s: { id: string }) => s.id))
+        }
         return Response.json(Array.isArray(data) ? filtered : { ...(data as object), schedules: filtered }, { status: proxyRes.status })
       }
     }
@@ -125,18 +165,6 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       const d = data as { platforms: { platform: string }[]; [k: string]: unknown }
       d.platforms = d.platforms.filter(p => user.platforms.includes(p.platform))
       return Response.json(d, { status: proxyRes.status })
-    }
-  }
-
-  // Sync IDs with SenAI so imported items are counted
-  if (proxyRes.ok && req.method === "GET") {
-    if (apiPath === "/schedules") {
-      const arr = Array.isArray(data) ? data : (data as { schedules?: unknown }).schedules
-      if (Array.isArray(arr)) syncScheduleIds(session.id, arr.map((s: { id: string }) => s.id))
-    }
-    if (apiPath === "/accounts") {
-      const arr = Array.isArray(data) ? data : (data as { accounts?: unknown }).accounts
-      if (Array.isArray(arr)) syncAccountIds(session.id, arr.map((a: { id: string }) => a.id))
     }
   }
 

@@ -13,7 +13,7 @@ interface FeedEntry {
   platform_name: string
   via: string
   at: string
-  username: string
+  username: string | null
 }
 
 export default function CommunityPage() {
@@ -66,8 +66,9 @@ export default function CommunityPage() {
   const palette = ["bg-amber-500", "bg-emerald-500", "bg-sky-500", "bg-violet-500", "bg-rose-500", "bg-teal-500"]
   let ci = 0
   for (const e of feed) {
-    if (!(e.username in userColors)) {
-      userColors[e.username] = palette[ci++ % palette.length]
+    const name = e.username || "Someone"
+    if (!(name in userColors)) {
+      userColors[name] = palette[ci++ % palette.length]
     }
   }
 
@@ -83,7 +84,10 @@ export default function CommunityPage() {
 
       {feed.length > 0 && (() => {
         const counts: Record<string, number> = {}
-        for (const e of feed) counts[e.username] = (counts[e.username] ?? 0) + 1
+        for (const e of feed) {
+          const name = e.username || "Someone"
+          counts[name] = (counts[name] ?? 0) + 1
+        }
         const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
         const topUser = sorted[0]
         return (
@@ -137,20 +141,20 @@ export default function CommunityPage() {
               <div className="space-y-1">
                 {entries.map((e, i) => (
                   <div key={i} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-stone-900/50 transition-colors">
-                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${userColors[e.username]}`}>
-                      {e.username.charAt(0).toUpperCase()}
+                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${userColors[e.username || "Someone"]}`}>
+                      {(e.username || "?").charAt(0).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-stone-200">{e.username}</span>
+                        <span className="text-sm font-medium text-stone-200">{e.username || "Someone"}</span>
                         <span className="text-xs text-stone-600">completed</span>
                       </div>
                       <span className="text-sm text-stone-400 truncate block">{e.task}</span>
                     </div>
                     <span className="text-xs text-stone-500 shrink-0">{stripBrand(e.platform_name)}</span>
                     <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                      e.via === "schedule" ? "bg-amber-500/20 text-amber-300" : "bg-stone-700 text-stone-300"
-                    }`}>{e.via}</span>
+                      e.via === "schedule" ? "bg-amber-500/20 text-amber-300" : e.via === "summit" ? "bg-emerald-500/20 text-emerald-300" : "bg-stone-700 text-stone-300"
+                    }`}>{e.via === "api" ? "manual" : e.via}</span>
                     <span className="text-xs text-stone-600 shrink-0">{timeAgo(e.at)}</span>
                   </div>
                 ))}
