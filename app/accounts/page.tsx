@@ -560,63 +560,67 @@ export default function AccountsPage() {
                   )}
                   <div className="space-y-2">
                     {accs.map((acc) => (
-                      <div key={acc.id} className={`flex items-center gap-3 rounded-xl border p-4 transition-all ${
+                      <div key={acc.id} className={`rounded-xl border p-4 transition-all ${
                         batchSelected.has(acc.id) ? "border-amber-500/40 bg-amber-500/5" : "border-stone-800 bg-stone-900"
                       }`}>
-                        <button onClick={() => toggleBatch(acc.id)} aria-label={batchSelected.has(acc.id) ? `Deselect ${acc.alias || acc.name}` : `Select ${acc.alias || acc.name}`} className="shrink-0">
-                          {batchSelected.has(acc.id)
-                            ? <CheckSquare className="h-4 w-4 text-amber-400" />
-                            : <Square className="h-4 w-4 text-stone-600 hover:text-stone-400" />}
-                        </button>
-                        <div className="flex-1 min-w-0">
-                          {editingAlias === acc.id ? (
-                            <div className="flex items-center gap-2">
-                              <input value={aliasValue} onChange={(e) => setAliasValue(e.target.value)}
-                                onKeyDown={(e) => e.key === "Enter" && saveAlias(acc.id)}
-                                placeholder={acc.name} autoFocus className="input py-1 text-sm" />
-                              <button onClick={() => saveAlias(acc.id)} className="text-xs text-amber-400 hover:text-amber-300">Save</button>
-                              <button onClick={() => setEditingAlias(null)} className="text-xs text-stone-500 hover:text-stone-300">×</button>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium truncate">{acc.alias || acc.name}</span>
-                                <button onClick={() => { setEditingAlias(acc.id); setAliasValue(acc.alias || "") }}
-                                  className="p-0.5 text-stone-600 hover:text-stone-300">
-                                  <Edit3 className="h-3 w-3" />
-                                </button>
-                              </div>
-                              {Object.keys(groupedByPlatform).length <= 1 && (
-                                <div className="mt-0.5">
-                                  <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${PLATFORM_COLORS[acc.platform] ?? "bg-stone-700 text-stone-300"}`}>
-                                    {stripBrand(acc.platform_name)}
-                                  </span>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                        {isAdmin && showAll && (
-                          <button onClick={() => toggleClaim(acc)} title={claimedIds.has(acc.id) ? "Unclaim" : "Claim as mine"}
-                            className={`p-1.5 transition-colors ${claimedIds.has(acc.id) ? "text-emerald-400 hover:text-emerald-300" : "text-stone-600 hover:text-stone-300"}`}>
-                            <CheckSquare className={`h-4 w-4 ${claimedIds.has(acc.id) ? "" : "opacity-50"}`} />
+                        <div className="flex items-center gap-3">
+                          <button onClick={() => toggleBatch(acc.id)} aria-label={batchSelected.has(acc.id) ? `Deselect ${acc.alias || acc.name}` : `Select ${acc.alias || acc.name}`} className="shrink-0">
+                            {batchSelected.has(acc.id)
+                              ? <CheckSquare className="h-4 w-4 text-amber-400" />
+                              : <Square className="h-4 w-4 text-stone-600 hover:text-stone-400" />}
                           </button>
-                        )}
-                        <button onClick={() => toggleFav(acc)} title="Favourite" className="p-1.5 text-stone-400 hover:text-amber-400">
-                          <Star className={`h-4 w-4 ${acc.favourite ? "fill-amber-400 text-amber-400" : ""}`} />
-                        </button>
-                        <button onClick={() => startLogin(acc.id)} title="Sign in" className="p-1.5 text-stone-400 hover:text-amber-400">
-                          <LogIn className="h-4 w-4" />
-                        </button>
-                        <a href={`/history?platform=${encodeURIComponent(acc.platform_name)}`} title="History" className="p-1.5 text-stone-400 hover:text-amber-400">
-                          <Clock className="h-4 w-4" />
-                        </a>
-                        <a href={`/settings?tab=platforms&p=${acc.platform}`} title="Settings" className="p-1.5 text-stone-400 hover:text-amber-400">
-                          <Settings2 className="h-4 w-4" />
-                        </a>
-                        <button onClick={() => deleteAccount(acc)} title="Delete" className="p-1.5 text-stone-400 hover:text-red-400">
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                          <div className="flex-1 min-w-0">
+                            {editingAlias === acc.id ? (
+                              <div className="flex items-center gap-2">
+                                <input value={aliasValue} onChange={(e) => setAliasValue(e.target.value)}
+                                  onKeyDown={(e) => e.key === "Enter" && saveAlias(acc.id)}
+                                  placeholder={acc.name} autoFocus className="input py-1 text-sm" />
+                                <button onClick={() => saveAlias(acc.id)} className="text-xs text-amber-400 hover:text-amber-300">Save</button>
+                                <button onClick={() => setEditingAlias(null)} className="text-xs text-stone-500 hover:text-stone-300">×</button>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium truncate">{acc.alias || acc.name}</span>
+                                  <button onClick={() => { setEditingAlias(acc.id); setAliasValue(acc.alias || "") }}
+                                    className="p-0.5 text-stone-600 hover:text-stone-300">
+                                    <Edit3 className="h-3 w-3" />
+                                  </button>
+                                </div>
+                                {Object.keys(groupedByPlatform).length <= 1 && (
+                                  <div className="mt-0.5">
+                                    <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${PLATFORM_COLORS[acc.platform] ?? "bg-stone-700 text-stone-300"}`}>
+                                      {stripBrand(acc.platform_name)}
+                                    </span>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                          <button onClick={() => toggleFav(acc)} title="Favourite" className="shrink-0 p-1.5 text-stone-400 hover:text-amber-400">
+                            <Star className={`h-4 w-4 ${acc.favourite ? "fill-amber-400 text-amber-400" : ""}`} />
+                          </button>
+                          <button onClick={() => startLogin(acc.id)} title="Sign in" className="shrink-0 p-1.5 text-stone-400 hover:text-amber-400">
+                            <LogIn className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <div className="mt-2 flex items-center gap-1 ml-9 flex-wrap">
+                          {isAdmin && showAll && (
+                            <button onClick={() => toggleClaim(acc)} title={claimedIds.has(acc.id) ? "Unclaim" : "Claim as mine"}
+                              className={`p-1 rounded transition-colors ${claimedIds.has(acc.id) ? "text-emerald-400 hover:text-emerald-300" : "text-stone-600 hover:text-stone-300"}`}>
+                              <CheckSquare className={`h-3.5 w-3.5 ${claimedIds.has(acc.id) ? "" : "opacity-50"}`} />
+                            </button>
+                          )}
+                          <a href={`/history?platform=${encodeURIComponent(acc.platform_name)}`} title="History" className="p-1 rounded text-stone-500 hover:text-amber-400 transition-colors">
+                            <Clock className="h-3.5 w-3.5" />
+                          </a>
+                          <a href={`/settings?tab=platforms&p=${acc.platform}`} title="Settings" className="p-1 rounded text-stone-500 hover:text-amber-400 transition-colors">
+                            <Settings2 className="h-3.5 w-3.5" />
+                          </a>
+                          <button onClick={() => deleteAccount(acc)} title="Delete" className="p-1 rounded text-stone-500 hover:text-red-400 transition-colors">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

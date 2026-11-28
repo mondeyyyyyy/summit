@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
 import { Shell } from "@/components/shell"
 import { stripBrand } from "@/lib/api"
-import { Users, Clock, Trophy, TrendingUp, Flame, Award } from "lucide-react"
+import { Users, Clock, Trophy, TrendingUp, Flame } from "lucide-react"
 import { timeAgo } from "@/lib/time"
 
 interface FeedEntry {
@@ -124,15 +124,16 @@ export default function CommunityPage() {
               <div className="space-y-2">
                 {sorted.map(([name, count], i) => {
                   const pct = (count / sorted[0][1]) * 100
+                  const isMe = name === user?.username
                   return (
-                    <div key={name} className="flex items-center gap-3">
+                    <div key={name} className={`flex items-center gap-3 ${isMe ? "rounded-lg bg-amber-500/5 -mx-1 px-1 py-0.5" : ""}`}>
                       <span className={`w-5 text-right text-xs font-bold ${medals[i] ?? "text-stone-600"}`}>
                         {i < 3 ? ["1st", "2nd", "3rd"][i] : `${i + 1}`}
                       </span>
-                      <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${userColors[name]}`}>
+                      <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${userColors[name]} ${isMe ? "ring-2 ring-amber-500/50" : ""}`}>
                         {name.charAt(0).toUpperCase()}
                       </div>
-                      <span className="text-sm font-medium text-stone-200 w-24 truncate">{name}</span>
+                      <span className={`text-sm font-medium w-24 truncate ${isMe ? "text-amber-300" : "text-stone-200"}`}>{name}{isMe ? " (you)" : ""}</span>
                       <div className="flex-1 h-2 rounded-full bg-stone-800 overflow-hidden">
                         <div className="h-full rounded-full bg-amber-500/60 transition-all" style={{ width: `${pct}%` }} />
                       </div>

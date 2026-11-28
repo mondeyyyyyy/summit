@@ -90,7 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) setOpen(false)
+      if (e.key === "Escape") { if (showShortcuts) setShowShortcuts(false); else if (open) setOpen(false) }
       const tag = (e.target as HTMLElement).tagName
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return
       if (e.key === "r" && !e.ctrlKey && !e.metaKey) {
@@ -113,7 +113,7 @@ export function Shell({ children }: { children: ReactNode }) {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [open])
+  }, [open, showShortcuts])
 
   if (loading) {
     return (

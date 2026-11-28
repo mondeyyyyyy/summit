@@ -321,8 +321,10 @@ export default function DashboardPage() {
                 <span className="flex-1 min-w-0 text-sm text-stone-300 truncate">{entry.task}</span>
                 <span className="text-xs text-stone-500 shrink-0">{stripBrand(entry.platform_name)}</span>
                 <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                  entry.via === "schedule" ? "bg-amber-500/20 text-amber-300" : "bg-stone-700 text-stone-300"
-                }`}>{entry.via === "schedule" ? "schedule" : "manual"}</span>
+                  entry.via === "schedule" ? "bg-amber-500/20 text-amber-300"
+                    : entry.via === "summit" ? "bg-emerald-500/20 text-emerald-300"
+                    : "bg-stone-700 text-stone-300"
+                }`}>{entry.via === "schedule" ? "schedule" : entry.via === "summit" ? "summit" : "manual"}</span>
                 <span className="text-xs text-stone-600 shrink-0">{timeAgo(entry.at)}</span>
               </div>
             ))}
