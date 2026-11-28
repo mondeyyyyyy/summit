@@ -98,8 +98,11 @@ export const api = {
   capacity: () => directReq("/api/capacity"),
 }
 
+const SPARX_RENAME: Record<string, string> = { "Maths": "Sparx Maths", "Reader": "Sparx Reader", "Science": "Sparx Science" }
+
 export function stripBrand(name: string) {
-  return name.replace(/^SenAI\s+/i, "")
+  const stripped = name.replace(/^SenAI\s+/i, "")
+  return SPARX_RENAME[stripped] ?? stripped
 }
 
 export const PLATFORM_URLS: Record<string, string> = {
