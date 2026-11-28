@@ -82,7 +82,7 @@ export function createUser(username: string, password: string) {
     accountIds: [],
     scheduleIds: [],
     createdAt: new Date().toISOString(),
-    accountSlots: 1,
+    accountSlots: 2,
     scheduleSlots: 2,
     jobSlots: 3,
   }

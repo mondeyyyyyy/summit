@@ -93,17 +93,28 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
 
   // Per-user data isolation: non-admins only see their own data, admins can opt in with ?mine=true
   if (proxyRes.ok && req.method === "GET" && (user.role !== "admin" || mineOnly)) {
-    if (apiPath === "/accounts" && Array.isArray(data)) {
-      const filtered = user.accountIds.length > 0
-        ? data.filter((a: { id: string; platform: string }) => user.accountIds.includes(a.id))
-        : data.filter((a: { id: string; platform: string }) => user.platforms.includes(a.platform))
-      return Response.json(filtered, { status: proxyRes.status })
+    if (apiPath === "/accounts") {
+      const arr = Array.isArray(data) ? data : (data as { accounts?: unknown }).accounts
+      if (Array.isArray(arr)) {
+        const filtered = user.accountIds.length > 0
+          ? arr.filter((a: { id: string; platform: string }) => user.accountIds.includes(a.id))
+          : arr.filter((a: { id: string; platform: string }) => user.platforms.includes(a.platform))
+        return Response.json(Array.isArray(data) ? filtered : { ...(data as object), accounts: filtered }, { status: proxyRes.status })
+      }
     }
-    if (apiPath === "/schedules" && Array.isArray(data)) {
-      return Response.json(data.filter((s: { id: string }) => user.scheduleIds.includes(s.id)), { status: proxyRes.status })
+    if (apiPath === "/schedules") {
+      const arr = Array.isArray(data) ? data : (data as { schedules?: unknown }).schedules
+      if (Array.isArray(arr)) {
+        const filtered = arr.filter((s: { id: string }) => user.scheduleIds.includes(s.id))
+        return Response.json(Array.isArray(data) ? filtered : { ...(data as object), schedules: filtered }, { status: proxyRes.status })
+      }
     }
-    if (apiPath === "/jobs" && Array.isArray(data)) {
-      return Response.json(data.filter((j: { platform: string }) => user.platforms.includes(j.platform)), { status: proxyRes.status })
+    if (apiPath === "/jobs") {
+      const arr = Array.isArray(data) ? data : (data as { jobs?: unknown }).jobs
+      if (Array.isArray(arr)) {
+        const filtered = arr.filter((j: { platform: string }) => user.platforms.includes(j.platform))
+        return Response.json(Array.isArray(data) ? filtered : { ...(data as object), jobs: filtered }, { status: proxyRes.status })
+      }
     }
     if (apiPath.startsWith("/history") && data && typeof data === "object" && "jobs" in data) {
       const d = data as { jobs: { platform: string }[]; [k: string]: unknown }
