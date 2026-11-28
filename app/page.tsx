@@ -34,7 +34,7 @@ export default function DashboardPage() {
   const { user: me } = useAuth()
   const [senai, setSenai] = useState<User | null>(null)
   const [jobs, setJobs] = useState<Job[]>([])
-  const [favourites, setFavourites] = useState<Account[]>([])
+  const [accounts, setAccounts] = useState<Account[]>([])
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [slots, setSlots] = useState<Slot[]>([])
 
@@ -56,7 +56,7 @@ export default function DashboardPage() {
     if (!me) return
     setRefreshing(true)
     try {
-      const [u, j, a] = await Promise.all([api.me(), api.jobs(), api.accounts()])
+      const [u, j, a] = await Promise.all([api.me(), api.jobs(), api.accounts(true)])
       const [s, sl, h] = await Promise.all([api.schedules(), api.slots(), api.history(7).catch(() => null)])
       setSenai(u)
       const newJobs: Job[] = j.jobs ?? []
@@ -73,7 +73,9 @@ export default function DashboardPage() {
       }
       prevJobs.current = new Map(newJobs.map(nj => [nj.id, nj]))
       setJobs(newJobs)
-      setFavourites((a.accounts ?? []).filter((acc: Account) => acc.favourite))
+      const allAccounts: Account[] = a.accounts ?? []
+      allAccounts.sort((x, y) => (y.favourite ? 1 : 0) - (x.favourite ? 1 : 0))
+      setAccounts(allAccounts)
       setSchedules((s.schedules ?? []).filter((sc: Schedule) => sc.enabled))
       setSlots(sl.platforms ?? [])
       if (h?.hours_saved_this_week != null) setHoursSaved(h.hours_saved_this_week)
@@ -81,7 +83,7 @@ export default function DashboardPage() {
       window.dispatchEvent(new CustomEvent("summit:counts", { detail: {
         jobs: newJobs.length,
         schedules: (s.schedules ?? []).length,
-        accounts: (a.accounts ?? []).length,
+        accounts: allAccounts.length,
       }}))
     } catch (e) {
       if (lastRefresh) toast(e instanceof Error ? e.message : "Failed to refresh", "error")
@@ -172,7 +174,7 @@ export default function DashboardPage() {
       )}
 
       {/* Getting started banner */}
-      {senai && favourites.length === 0 && todaySchedules.length === 0 && jobs.length === 0 && (
+      {senai && accounts.length === 0 && todaySchedules.length === 0 && jobs.length === 0 && (
         <div className="mb-8 rounded-2xl border border-amber-500/20 bg-gradient-to-r from-amber-500/10 to-orange-500/5 p-5">
           <h2 className="text-sm font-semibold text-amber-300 mb-1">Get started</h2>
           <p className="text-xs text-stone-400 mb-3">Add a platform account, then start a task or set up a schedule.</p>
@@ -184,17 +186,17 @@ export default function DashboardPage() {
 
       {/* Quick start + Today's schedules row */}
       <div className="mb-8 grid gap-4 lg:grid-cols-2">
-        {/* Quick start */}
-        {favourites.length > 0 && (
+        {/* Run a task */}
+        {accounts.length > 0 && (
           <div>
             <h2 className="mb-3 text-sm font-semibold text-stone-400 flex items-center gap-1.5">
-              <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> Quick Start
+              <Zap className="h-3.5 w-3.5 text-amber-500" /> Run a task
             </h2>
             <div className="flex flex-wrap gap-2">
-              {favourites.map((acc) => (
+              {accounts.map((acc) => (
                 <a key={acc.id} href={`/accounts?login=${acc.id}`}
                   className="flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5 text-sm transition-all hover:border-amber-500/30 hover:bg-amber-500/5">
-                  <LogIn className="h-4 w-4 text-amber-400" />
+                  {acc.favourite ? <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> : <LogIn className="h-4 w-4 text-amber-400" />}
                   <span className="font-medium text-stone-200">{acc.alias || acc.name}</span>
                   <span className="text-xs text-stone-500">{stripBrand(acc.platform_name)}</span>
                 </a>
