@@ -314,7 +314,7 @@ export default function SchedulesPage() {
               } className="input" />
             </Field>
           </div>
-          <Field label="Time mode">
+          <Field label="Speed">
             <div className="flex gap-2">
               {["realistic", "fast", "fixed"].map(m => (
                 <button key={m} onClick={() => setEditSettings({ ...editSettings, settings: { ...editSettings.settings, time_mode: m } })}
@@ -324,11 +324,34 @@ export default function SchedulesPage() {
                       : "bg-stone-800 text-stone-400 hover:text-stone-200"
                   }`}
                 >
-                  {m.charAt(0).toUpperCase() + m.slice(1)}
+                  {m === "realistic" ? "Realistic" : m === "fast" ? "Fast" : "Fixed"}
                 </button>
               ))}
             </div>
           </Field>
+          {editSettings.settings.time_mode === "fixed" && (
+            <div>
+              <label className="mb-2 block text-xs font-medium text-stone-400">How long it should take</label>
+              <div className="flex flex-wrap gap-2">
+                {[{ label: "10 min", value: 600 }, { label: "20 min", value: 1200 }, { label: "30 min", value: 1800 }, { label: "45 min", value: 2700 }, { label: "60 min", value: 3600 }].map(p => (
+                  <button key={p.value} onClick={() => setEditSettings({ ...editSettings, settings: { ...editSettings.settings, total_time: p.value } })}
+                    className={`rounded-lg px-3 py-1.5 text-xs transition-all ${
+                      editSettings.settings.total_time === p.value
+                        ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/30"
+                        : "bg-stone-800 text-stone-400 hover:text-stone-200"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <input type="range" min={60} max={7200} step={60} value={editSettings.settings.total_time}
+                onChange={(e) => setEditSettings({ ...editSettings, settings: { ...editSettings.settings, total_time: +e.target.value } })}
+                className="mt-3 w-full"
+              />
+              <div className="mt-1 text-xs text-stone-500 text-center">{Math.floor(editSettings.settings.total_time / 60)} min {editSettings.settings.total_time % 60}s</div>
+            </div>
+          )}
           <div className="flex gap-2">
             <button onClick={saveSettings} className="btn-primary text-sm">Save override</button>
             <button onClick={() => { setEditId(null); setEditSettings(null) }} className="btn-secondary text-sm">Cancel</button>
