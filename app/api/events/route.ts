@@ -4,8 +4,6 @@ import { getUser } from "@/lib/users"
 const API = process.env.SENAI_API_URL || "https://api.senai.bot"
 const KEY = process.env.SENAI_API_KEY || ""
 
-export const dynamic = "force-dynamic"
-
 export async function GET() {
   const session = await getSession()
   if (!session) return new Response("Unauthorized", { status: 401 })

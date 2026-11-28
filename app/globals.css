@@ -47,21 +47,21 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
-/* Light mode */
+/* Light mode — !important needed to override @theme layer */
 html[data-mode="light"] {
-  --color-background: #fafaf9;
-  --color-foreground: #1c1917;
-  --color-stone-50: #1c1917;
-  --color-stone-100: #292524;
-  --color-stone-200: #44403c;
-  --color-stone-300: #57534e;
-  --color-stone-400: #78716c;
-  --color-stone-500: #a8a29e;
-  --color-stone-600: #d6d3d1;
-  --color-stone-700: #e7e5e4;
-  --color-stone-800: #f5f5f4;
-  --color-stone-900: #fafaf9;
-  --color-stone-950: #ffffff;
+  --color-background: #fafaf9 !important;
+  --color-foreground: #1c1917 !important;
+  --color-stone-50: #1c1917 !important;
+  --color-stone-100: #292524 !important;
+  --color-stone-200: #44403c !important;
+  --color-stone-300: #57534e !important;
+  --color-stone-400: #78716c !important;
+  --color-stone-500: #a8a29e !important;
+  --color-stone-600: #d6d3d1 !important;
+  --color-stone-700: #e7e5e4 !important;
+  --color-stone-800: #f5f5f4 !important;
+  --color-stone-900: #fafaf9 !important;
+  --color-stone-950: #ffffff !important;
 }
 html[data-mode="light"] .input {
   border-color: #d6d3d1;
