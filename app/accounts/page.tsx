@@ -50,12 +50,16 @@ export default function AccountsPage() {
   const [submitting, setSubmitting] = useState(false)
   const [slots, setSlots] = useState<SlotInfo | null>(null)
   const [requestingSlot, setRequestingSlot] = useState(false)
+  const [showAll, setShowAll] = useState(true)
+
+  const isAdmin = user?.role === "admin"
 
   const refresh = useCallback(async () => {
     if (!user) return
     try {
+      const mine = isAdmin ? !showAll : false
       const [a, p, g, s] = await Promise.all([
-        api.accounts(), api.platforms(), api.groups(),
+        api.accounts(mine), api.platforms(), api.groups(),
         api.userSlots().catch(() => null),
       ])
       setAccounts(a.accounts ?? [])
@@ -63,7 +67,7 @@ export default function AccountsPage() {
       setGroups(g.groups ?? [])
       if (s) setSlots(s as SlotInfo)
     } catch {} finally { setLoading(false) }
-  }, [user])
+  }, [user, showAll])
 
   useEffect(() => { refresh() }, [refresh])
 
@@ -370,11 +374,22 @@ export default function AccountsPage() {
     <Shell>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold">Accounts</h1>
-        <button onClick={() => { setView("new-login"); setPlatform(""); setUsername(""); setPassword(""); setSchool("") }}
-          disabled={!!atAccountLimit}
-          className="btn-primary flex items-center gap-1.5 text-sm disabled:opacity-50">
-          <Plus className="h-4 w-4" /> Add account
-        </button>
+        <div className="flex items-center gap-2">
+          {isAdmin && (
+            <button onClick={() => setShowAll(!showAll)}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
+                showAll ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/30" : "bg-stone-800 text-stone-400 hover:text-stone-200"
+              }`}>
+              <Users className="h-3.5 w-3.5" />
+              {showAll ? "All accounts" : "My accounts"}
+            </button>
+          )}
+          <button onClick={() => { setView("new-login"); setPlatform(""); setUsername(""); setPassword(""); setSchool("") }}
+            disabled={!!atAccountLimit}
+            className="btn-primary flex items-center gap-1.5 text-sm disabled:opacity-50">
+            <Plus className="h-4 w-4" /> Add account
+          </button>
+        </div>
       </div>
 
       {slots && (

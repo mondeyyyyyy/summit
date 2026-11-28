@@ -36,7 +36,7 @@ async function directReq(path: string, opts?: RequestInit): Promise<unknown> {
 export const api = {
   me: () => req("/me"),
 
-  accounts: () => req("/accounts"),
+  accounts: (mine?: boolean) => req(mine ? "/accounts?mine=true" : "/accounts"),
   patchAccount: (id: string, body: Record<string, unknown>) =>
     req(`/accounts/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteAccount: (id: string) =>

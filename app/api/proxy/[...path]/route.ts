@@ -18,6 +18,8 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
   const { path } = await params
   const apiPath = "/" + path.join("/")
   const url = new URL(req.url)
+  const mineOnly = url.searchParams.get("mine") === "true"
+  url.searchParams.delete("mine")
   const targetUrl = `${BASE}${apiPath}${url.search}`
 
   let body: string | undefined
@@ -89,8 +91,8 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
     if (schedDel) removeSchedule(session.id, schedDel[1])
   }
 
-  // Per-user data isolation: non-admins only see their own data
-  if (proxyRes.ok && req.method === "GET" && user.role !== "admin") {
+  // Per-user data isolation: non-admins only see their own data, admins can opt in with ?mine=true
+  if (proxyRes.ok && req.method === "GET" && (user.role !== "admin" || mineOnly)) {
     if (apiPath === "/accounts" && Array.isArray(data)) {
       const filtered = user.accountIds.length > 0
         ? data.filter((a: { id: string; platform: string }) => user.accountIds.includes(a.id))
