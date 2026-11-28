@@ -386,9 +386,11 @@ function JobCard({ job, onAction }: { job: Job; onAction: () => void }) {
               <RotateCcw className="h-3.5 w-3.5" />
             </IconBtn>
           )}
-          <IconBtn title="Cancel" onClick={cancelJob}>
-            <XCircle className="h-3.5 w-3.5" />
-          </IconBtn>
+          {(job.status === "running" || job.status === "queued") && (
+            <IconBtn title="Cancel" onClick={cancelJob}>
+              <XCircle className="h-3.5 w-3.5" />
+            </IconBtn>
+          )}
         </div>
       </div>
       <div className="mt-4">
