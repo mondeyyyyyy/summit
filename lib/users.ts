@@ -172,11 +172,9 @@ export function syncAccountIds(userId: string, ids: string[]) {
   const users = load()
   const u = users.find(u => u.id === userId)
   if (!u) return
-  const before = u.accountIds.length
-  const set = new Set(u.accountIds)
-  for (const id of ids) set.add(id)
-  if (set.size === before) return
-  u.accountIds = [...set]
+  const next = [...new Set(ids)]
+  if (next.length === u.accountIds.length && next.every(id => u.accountIds.includes(id))) return
+  u.accountIds = next
   save(users)
 }
 
@@ -208,11 +206,9 @@ export function syncScheduleIds(userId: string, ids: string[]) {
   const users = load()
   const u = users.find(u => u.id === userId)
   if (!u) return
-  const before = u.scheduleIds.length
-  const set = new Set(u.scheduleIds)
-  for (const id of ids) set.add(id)
-  if (set.size === before) return
-  u.scheduleIds = [...set]
+  const next = [...new Set(ids)]
+  if (next.length === u.scheduleIds.length && next.every(id => u.scheduleIds.includes(id))) return
+  u.scheduleIds = next
   save(users)
 }
 
@@ -241,6 +237,18 @@ export function requestSlots(userId: string, username: string, type: "account" |
   reqs.push({ userId, username, type, requestedAt: new Date().toISOString() })
   saveRequests(reqs)
   return true
+}
+
+const SPARX = new Set(["maths", "reader", "science"])
+
+export function countAccountSlots(platforms: string[]): number {
+  let count = 0
+  let hasSparx = false
+  for (const p of platforms) {
+    if (SPARX.has(p)) hasSparx = true
+    else count++
+  }
+  return count + (hasSparx ? 1 : 0)
 }
 
 export function getSlotRequests() { return loadRequests() }

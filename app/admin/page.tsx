@@ -28,6 +28,13 @@ interface SlotRequest {
   requestedAt: string
 }
 
+const SPARX = new Set(["maths", "reader", "science"])
+function countAccounts(platforms: string[]) {
+  let n = 0, sparx = false
+  for (const p of platforms) { if (SPARX.has(p)) sparx = true; else n++ }
+  return n + (sparx ? 1 : 0)
+}
+
 export default function AdminPage() {
   const { user } = useAuth()
   const [users, setUsers] = useState<SummitUser[]>([])
@@ -260,7 +267,7 @@ export default function AdminPage() {
                 </div>
                 <div className="mt-1.5 flex items-center gap-3 text-xs">
                   <span className="text-stone-500">
-                    {u.platforms.length}/{u.accountSlots} accounts
+                    {countAccounts(u.platforms)}/{u.accountSlots} accounts
                   </span>
                   <span className="flex items-center gap-0.5">
                     <button onClick={() => adjustSlots(u, "account", -1)} className="rounded p-0.5 text-stone-600 hover:text-stone-300 hover:bg-stone-800 transition-colors" title="Remove account slot"><Minus className="h-3 w-3" /></button>

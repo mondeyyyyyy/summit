@@ -1,5 +1,5 @@
 import { getSession } from "@/lib/session"
-import { getUser, requestSlots, getSlotRequests } from "@/lib/users"
+import { getUser, requestSlots, getSlotRequests, countAccountSlots } from "@/lib/users"
 import { getJobsUsedToday } from "@/lib/job-tracker"
 
 export async function GET() {
@@ -11,7 +11,7 @@ export async function GET() {
     accountSlots: user.accountSlots,
     scheduleSlots: user.scheduleSlots,
     jobSlots: user.jobSlots,
-    accountsUsed: user.platforms.length,
+    accountsUsed: countAccountSlots(user.platforms),
     schedulesUsed: user.scheduleIds.length,
     jobsUsedToday: getJobsUsedToday(session.id),
     requests: user.role === "admin" ? getSlotRequests() : undefined,

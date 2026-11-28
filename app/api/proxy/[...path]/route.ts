@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server"
 import { getSession } from "@/lib/session"
-import { getUser, addPlatform, addSchedule, removeSchedule, addAccountId, removeAccountId, syncScheduleIds, syncAccountIds } from "@/lib/users"
+import { getUser, addPlatform, addSchedule, removeSchedule, addAccountId, removeAccountId, syncScheduleIds, syncAccountIds, countAccountSlots } from "@/lib/users"
 import { getJobsUsedToday, incrementJobsToday } from "@/lib/job-tracker"
 
 const BASE = "https://senai.uk/api/v1"
@@ -32,7 +32,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
     try {
       const parsed = JSON.parse(body)
       if (apiPath === "/logins" && parsed.save && parsed.platform) {
-        if (user.platforms.length >= user.accountSlots)
+        if (countAccountSlots(user.platforms) >= user.accountSlots)
           return Response.json({ error: `Account limit reached (${user.accountSlots} slot${user.accountSlots !== 1 ? "s" : ""})` }, { status: 403 })
       }
       if (apiPath === "/schedules") {
