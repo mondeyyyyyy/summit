@@ -6,7 +6,7 @@ import { Shell } from "@/components/shell"
 import { Tabs } from "@/components/tabs"
 import { api, stripBrand } from "@/lib/api"
 import type { Account, Login, Task, Platform, Group } from "@/lib/types"
-import { Plus, Trash2, Star, LogIn, Loader2, CheckSquare, Square, Users, Edit3, Settings2, FileText, CheckCheck, Search, Eye, EyeOff, Bell } from "lucide-react"
+import { Plus, Trash2, Star, LogIn, Loader2, CheckSquare, Square, Users, Edit3, Settings2, FileText, CheckCheck, Search, Eye, EyeOff, Bell, Clock, Play } from "lucide-react"
 import { useToast } from "@/components/toast"
 import { useConfirm } from "@/components/confirm"
 
@@ -51,6 +51,10 @@ export default function AccountsPage() {
   const [slots, setSlots] = useState<SlotInfo | null>(null)
   const [requestingSlot, setRequestingSlot] = useState(false)
   const [showAll, setShowAll] = useState(true)
+  const [claimedIds, setClaimedIds] = useState<Set<string>>(new Set())
+  const [batchSelected, setBatchSelected] = useState<Set<string>>(new Set())
+  const [batchRunning, setBatchRunning] = useState(false)
+  const [batchProgress, setBatchProgress] = useState("")
 
   const isAdmin = user?.role === "admin"
 
@@ -58,14 +62,16 @@ export default function AccountsPage() {
     if (!user) return
     try {
       const mine = isAdmin ? !showAll : false
-      const [a, p, g, s] = await Promise.all([
+      const [a, p, g, s, c] = await Promise.all([
         api.accounts(mine), api.platforms(), api.groups(),
         api.userSlots().catch(() => null),
+        fetch("/api/claim-account").then(r => r.json()).catch(() => null),
       ])
       setAccounts(a.accounts ?? [])
       setPlatforms(p.platforms ?? [])
       setGroups(g.groups ?? [])
       if (s) setSlots(s as SlotInfo)
+      if (c?.accountIds) setClaimedIds(new Set(c.accountIds))
     } catch {} finally { setLoading(false) }
   }, [user, showAll])
 
@@ -158,6 +164,23 @@ export default function AccountsPage() {
     } catch (e) { toast(e instanceof Error ? e.message : "Failed to delete", "error") }
   }
 
+  const toggleClaim = async (acc: Account) => {
+    const claiming = !claimedIds.has(acc.id)
+    try {
+      await fetch("/api/claim-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountId: acc.id, claim: claiming }),
+      })
+      setClaimedIds(prev => {
+        const next = new Set(prev)
+        claiming ? next.add(acc.id) : next.delete(acc.id)
+        return next
+      })
+      toast(claiming ? "Account claimed" : "Account unclaimed", "success")
+    } catch { toast("Failed to update", "error") }
+  }
+
   const toggleFav = async (acc: Account) => {
     try { await api.patchAccount(acc.id, { favourite: !acc.favourite }); refresh() }
     catch { toast("Failed to update favourite", "error") }
@@ -199,6 +222,45 @@ export default function AccountsPage() {
     } catch (e) {
       toast(e instanceof Error && e.message.includes("409") ? "Request already pending" : "Failed to send request", "error")
     } finally { setRequestingSlot(false) }
+  }
+
+  const toggleBatch = (id: string) => {
+    setBatchSelected(prev => {
+      const next = new Set(prev)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  }
+
+  const startBatch = async () => {
+    if (batchSelected.size === 0 || batchRunning) return
+    setBatchRunning(true)
+    const ids = Array.from(batchSelected)
+    let ok = 0, fail = 0
+    for (const accId of ids) {
+      const acc = accounts.find(a => a.id === accId)
+      setBatchProgress(`Signing into ${acc?.alias || acc?.name || accId}…`)
+      try {
+        const { id } = await api.login({ account_id: accId })
+        const status = await new Promise<Login>((resolve) => {
+          const poll = async () => {
+            const s = await api.loginStatus(id)
+            if (s.status === "ready" || s.error) resolve(s)
+            else setTimeout(poll, 2000)
+          }
+          poll()
+        })
+        if (status.error || status.tasks.length === 0) { fail++; continue }
+        setBatchProgress(`Starting tasks for ${acc?.alias || acc?.name || accId}…`)
+        await api.startTasks(status.id, { tasks: status.tasks.map((t: Task) => t.id) })
+        ok++
+      } catch { fail++ }
+    }
+    setBatchRunning(false)
+    setBatchProgress("")
+    setBatchSelected(new Set())
+    toast(`Batch: ${ok} started${fail ? `, ${fail} failed` : ""}`, ok > 0 ? "success" : "error")
+    refresh()
   }
 
   const atAccountLimit = slots && slots.accountsUsed >= slots.accountSlots
@@ -484,7 +546,14 @@ export default function AccountsPage() {
                   )}
                   <div className="space-y-2">
                     {accs.map((acc) => (
-                      <div key={acc.id} className="flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900 p-4">
+                      <div key={acc.id} className={`flex items-center gap-3 rounded-xl border p-4 transition-all ${
+                        batchSelected.has(acc.id) ? "border-amber-500/40 bg-amber-500/5" : "border-stone-800 bg-stone-900"
+                      }`}>
+                        <button onClick={() => toggleBatch(acc.id)} className="shrink-0">
+                          {batchSelected.has(acc.id)
+                            ? <CheckSquare className="h-4 w-4 text-amber-400" />
+                            : <Square className="h-4 w-4 text-stone-600 hover:text-stone-400" />}
+                        </button>
                         <div className="flex-1 min-w-0">
                           {editingAlias === acc.id ? (
                             <div className="flex items-center gap-2">
@@ -513,12 +582,21 @@ export default function AccountsPage() {
                             </>
                           )}
                         </div>
+                        {isAdmin && showAll && (
+                          <button onClick={() => toggleClaim(acc)} title={claimedIds.has(acc.id) ? "Unclaim" : "Claim as mine"}
+                            className={`p-1.5 transition-colors ${claimedIds.has(acc.id) ? "text-emerald-400 hover:text-emerald-300" : "text-stone-600 hover:text-stone-300"}`}>
+                            <CheckSquare className={`h-4 w-4 ${claimedIds.has(acc.id) ? "" : "opacity-50"}`} />
+                          </button>
+                        )}
                         <button onClick={() => toggleFav(acc)} title="Favourite" className="p-1.5 text-stone-400 hover:text-amber-400">
                           <Star className={`h-4 w-4 ${acc.favourite ? "fill-amber-400 text-amber-400" : ""}`} />
                         </button>
                         <button onClick={() => startLogin(acc.id)} title="Sign in" className="p-1.5 text-stone-400 hover:text-amber-400">
                           <LogIn className="h-4 w-4" />
                         </button>
+                        <a href={`/history?platform=${encodeURIComponent(acc.platform_name)}`} title="History" className="p-1.5 text-stone-400 hover:text-amber-400">
+                          <Clock className="h-4 w-4" />
+                        </a>
                         <a href={`/settings?tab=platforms&p=${acc.platform}`} title="Settings" className="p-1.5 text-stone-400 hover:text-amber-400">
                           <Settings2 className="h-4 w-4" />
                         </a>
@@ -536,6 +614,26 @@ export default function AccountsPage() {
             </div>
           </>
         )
+      )}
+
+      {/* Batch action bar */}
+      {batchSelected.size > 0 && tab === "accounts" && (
+        <div className="fixed bottom-20 left-1/2 z-20 -translate-x-1/2 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-stone-900/95 backdrop-blur-xl px-5 py-3 shadow-2xl md:bottom-8">
+          {batchRunning ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+              <span className="text-sm text-stone-300">{batchProgress}</span>
+            </>
+          ) : (
+            <>
+              <span className="text-sm text-stone-300">{batchSelected.size} selected</span>
+              <button onClick={startBatch} className="btn-primary flex items-center gap-1.5 text-sm py-2 px-4">
+                <Play className="h-3.5 w-3.5" /> Start all
+              </button>
+              <button onClick={() => setBatchSelected(new Set())} className="text-xs text-stone-500 hover:text-stone-300">Clear</button>
+            </>
+          )}
+        </div>
       )}
 
       {tab === "groups" && (

@@ -9,6 +9,7 @@ import { Activity, Zap, Hash, Pause, Play, XCircle, RotateCcw, Mountain, LogIn, 
 import { useToast } from "@/components/toast"
 import { useConfirm } from "@/components/confirm"
 import { timeAgo } from "@/lib/time"
+import { useSSE } from "@/lib/sse"
 
 const STAT_COLORS = [
   { bg: "from-amber-500/15 to-amber-600/5", border: "border-amber-500/20", iconColor: "text-amber-500" },
@@ -52,12 +53,22 @@ export default function DashboardPage() {
     }
   }, [toast])
 
-  const refresh = useCallback(async () => {
+  const lastFull = useRef(0)
+
+  const refresh = useCallback(async (quickPoll = false) => {
     if (!me) return
     setRefreshing(true)
+    const now = Date.now()
+    const doFull = !quickPoll || now - lastFull.current > 60000
     try {
-      const [u, j, a] = await Promise.all([api.me(), api.jobs(), api.accounts(true)])
-      const [s, sl, h] = await Promise.all([api.schedules(), api.slots(), api.history(7).catch(() => null)])
+      const [u, j] = await Promise.all([api.me(), api.jobs()])
+      let a: { accounts?: Account[] }, s: { schedules?: Schedule[] }, sl: { platforms?: Slot[] }, h: { hours_saved_this_week?: number; jobs?: HistoryEntry[] } | null
+      if (doFull) {
+        lastFull.current = now
+        ;[a, s, sl, h] = await Promise.all([api.accounts(true), api.schedules(), api.slots(), api.history(7).catch(() => null)])
+      } else {
+        a = {}; s = {}; sl = {}; h = null
+      }
       setSenai(u)
       const newJobs: Job[] = j.jobs ?? []
       if (prevJobs.current && prevJobs.current.size > 0) {
@@ -73,18 +84,22 @@ export default function DashboardPage() {
       }
       prevJobs.current = new Map(newJobs.map(nj => [nj.id, nj]))
       setJobs(newJobs)
-      const allAccounts: Account[] = a.accounts ?? []
-      allAccounts.sort((x, y) => (y.favourite ? 1 : 0) - (x.favourite ? 1 : 0))
-      setAccounts(allAccounts)
-      setSchedules((s.schedules ?? []).filter((sc: Schedule) => sc.enabled))
-      setSlots(sl.platforms ?? [])
+      if (a.accounts) {
+        const allAccounts: Account[] = a.accounts
+        allAccounts.sort((x, y) => (y.favourite ? 1 : 0) - (x.favourite ? 1 : 0))
+        setAccounts(allAccounts)
+      }
+      if (s.schedules) setSchedules(s.schedules.filter((sc: Schedule) => sc.enabled))
+      if (sl.platforms) setSlots(sl.platforms)
       if (h?.hours_saved_this_week != null) setHoursSaved(h.hours_saved_this_week)
       if (h?.jobs) setRecentActivity((h.jobs as HistoryEntry[]).slice(0, 8))
-      window.dispatchEvent(new CustomEvent("summit:counts", { detail: {
-        jobs: newJobs.length,
-        schedules: (s.schedules ?? []).length,
-        accounts: allAccounts.length,
-      }}))
+      if (doFull) {
+        window.dispatchEvent(new CustomEvent("summit:counts", { detail: {
+          jobs: newJobs.length,
+          schedules: (s.schedules ?? []).length,
+          accounts: (a.accounts ?? []).length,
+        }}))
+      }
     } catch (e) {
       if (lastRefresh) toast(e instanceof Error ? e.message : "Failed to refresh", "error")
     }
@@ -92,16 +107,48 @@ export default function DashboardPage() {
     setLastRefresh(new Date())
   }, [me, toast, notify])
 
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const hasJobs = jobs.length > 0
+
   useEffect(() => {
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
       Notification.requestPermission()
     }
     refresh()
-    const id = setInterval(refresh, 30000)
+  }, [])
+
+  useEffect(() => {
+    if (intervalRef.current) clearInterval(intervalRef.current)
+    const ms = hasJobs ? 15000 : 60000
+    intervalRef.current = setInterval(() => refresh(hasJobs), ms)
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current) }
+  }, [hasJobs, refresh])
+
+  useEffect(() => {
     const onRefresh = () => refresh()
     window.addEventListener("summit:refresh", onRefresh)
-    return () => { clearInterval(id); window.removeEventListener("summit:refresh", onRefresh) }
+    return () => window.removeEventListener("summit:refresh", onRefresh)
   }, [refresh])
+
+  useSSE(useCallback((event: string, data: unknown) => {
+    if (event === "jobs") {
+      const sseJobs = data as Array<{ id: string; task: string; percent?: number; error?: string }>
+      setJobs(prev => {
+        const merged = prev.map(j => {
+          const update = sseJobs.find(s => s.id === j.id)
+          if (!update) return j
+          return { ...j, progress: { ...j.progress, percent: update.percent, error: update.error } }
+        })
+        return merged
+      })
+    }
+    if (event === "job_complete") {
+      const { id } = data as { id: string }
+      const job = jobs.find(j => j.id === id)
+      if (job) notify(`${job.task} completed`, "success")
+      refresh()
+    }
+  }, [jobs, notify, refresh]))
 
   const stats = senai
     ? [
@@ -274,7 +321,7 @@ export default function DashboardPage() {
                 <span className="text-xs text-stone-500 shrink-0">{stripBrand(entry.platform_name)}</span>
                 <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                   entry.via === "schedule" ? "bg-amber-500/20 text-amber-300" : "bg-stone-700 text-stone-300"
-                }`}>{entry.via === "api" ? "manual" : entry.via}</span>
+                }`}>{entry.via === "schedule" ? "schedule" : "manual"}</span>
                 <span className="text-xs text-stone-600 shrink-0">{timeAgo(entry.at)}</span>
               </div>
             ))}

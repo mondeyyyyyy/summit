@@ -5,10 +5,11 @@ import { usePathname, useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth"
 import {
   LayoutDashboard, Users, Settings, Calendar, Clock,
-  LogOut, Menu, X, Mountain, Shield, Activity, WifiOff,
+  LogOut, Menu, X, Mountain, Shield, Activity, WifiOff, Sun, Moon,
 } from "lucide-react"
 import { useState, useEffect, useCallback, type ReactNode } from "react"
 import { SetupWizard } from "@/components/setup-wizard"
+import { useTheme } from "@/components/theme"
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -21,6 +22,7 @@ const NAV = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const { user, loading, logout } = useAuth()
+  const { mode, setMode } = useTheme()
   const pathname = usePathname()
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -57,7 +59,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (user) {
       refreshJobs()
-      const id = setInterval(refreshJobs, 30000)
+      const id = setInterval(refreshJobs, 120000)
       return () => clearInterval(id)
     }
   }, [user, refreshJobs])
@@ -196,8 +198,13 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="border-t border-stone-800/60 p-3">
           <div className="mb-2 flex items-center gap-2 px-3">
             <span className="truncate text-xs text-stone-500">{user.username}</span>
+            <button onClick={() => setMode(mode === "dark" ? "light" : "dark")}
+              title={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="ml-auto p-1 rounded-lg text-stone-500 hover:text-amber-400 transition-colors">
+              {mode === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            </button>
             {apiOnline !== null && (
-              <span title={apiOnline ? "Connected" : "Connection lost"} className={`ml-auto h-2 w-2 shrink-0 rounded-full ${apiOnline ? "bg-emerald-500" : "bg-red-500 animate-pulse"}`} />
+              <span title={apiOnline ? "Connected" : "Connection lost"} className={`h-2 w-2 shrink-0 rounded-full ${apiOnline ? "bg-emerald-500" : "bg-red-500 animate-pulse"}`} />
             )}
           </div>
           <button

@@ -10,8 +10,9 @@ async function req(path: string, opts?: RequestInit, attempt = 0): Promise<unkno
     headers: { "Content-Type": "application/json", ...opts?.headers },
   })
   if (!res.ok) {
-    if (res.status === 429 && attempt < 2) {
-      await new Promise(r => setTimeout(r, 1000 * (attempt + 1)))
+    if (res.status === 429 && attempt < 3) {
+      const delay = Math.min(2000 * Math.pow(2, attempt), 15000)
+      await new Promise(r => setTimeout(r, delay))
       return req(path, opts, attempt + 1)
     }
     if (res.status === 429) throw new ApiError(429, "Rate limited — wait a moment and retry")

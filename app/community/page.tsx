@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
 import { Shell } from "@/components/shell"
 import { stripBrand } from "@/lib/api"
-import { Users, Clock, Trophy, TrendingUp } from "lucide-react"
+import { Users, Clock, Trophy, TrendingUp, Flame, Award } from "lucide-react"
 import { timeAgo } from "@/lib/time"
 
 interface FeedEntry {
@@ -84,28 +84,69 @@ export default function CommunityPage() {
 
       {feed.length > 0 && (() => {
         const counts: Record<string, number> = {}
+        const streaks: Record<string, number> = {}
         for (const e of feed) {
           const name = e.username || "Someone"
           counts[name] = (counts[name] ?? 0) + 1
         }
+        const byDay: Record<string, Set<string>> = {}
+        for (const e of feed) {
+          const day = new Date(e.at).toDateString()
+          ;(byDay[day] ??= new Set()).add(e.username || "Someone")
+        }
+        const days = Object.keys(byDay).sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
+        for (const name of Object.keys(counts)) {
+          let streak = 0
+          for (const d of days) {
+            if (byDay[d].has(name)) streak++
+            else break
+          }
+          streaks[name] = streak
+        }
         const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
-        const topUser = sorted[0]
+        const medals = ["text-amber-400", "text-stone-300", "text-orange-400"]
         return (
-          <div className="mb-6 flex flex-wrap gap-3">
-            <div className="flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5">
-              <TrendingUp className="h-4 w-4 text-amber-400" />
-              <span className="text-sm text-stone-300"><span className="font-semibold text-stone-100">{feed.length}</span> tasks this week</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5">
-              <Users className="h-4 w-4 text-emerald-400" />
-              <span className="text-sm text-stone-300"><span className="font-semibold text-stone-100">{sorted.length}</span> active users</span>
-            </div>
-            {topUser && (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-2.5">
-                <Trophy className="h-4 w-4 text-amber-400" />
-                <span className="text-sm text-stone-300"><span className="font-semibold text-amber-300">{topUser[0]}</span> — {topUser[1]} tasks</span>
+          <div className="mb-6 space-y-4">
+            <div className="flex flex-wrap gap-3">
+              <div className="flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5">
+                <TrendingUp className="h-4 w-4 text-amber-400" />
+                <span className="text-sm text-stone-300"><span className="font-semibold text-stone-100">{feed.length}</span> tasks this week</span>
               </div>
-            )}
+              <div className="flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5">
+                <Users className="h-4 w-4 text-emerald-400" />
+                <span className="text-sm text-stone-300"><span className="font-semibold text-stone-100">{sorted.length}</span> active users</span>
+              </div>
+            </div>
+            <div className="rounded-xl border border-stone-800 bg-stone-900 p-4">
+              <h3 className="mb-3 text-xs font-semibold text-stone-500 uppercase tracking-wider flex items-center gap-1.5">
+                <Trophy className="h-3.5 w-3.5 text-amber-400" /> Leaderboard
+              </h3>
+              <div className="space-y-2">
+                {sorted.map(([name, count], i) => {
+                  const pct = (count / sorted[0][1]) * 100
+                  return (
+                    <div key={name} className="flex items-center gap-3">
+                      <span className={`w-5 text-right text-xs font-bold ${medals[i] ?? "text-stone-600"}`}>
+                        {i < 3 ? ["1st", "2nd", "3rd"][i] : `${i + 1}`}
+                      </span>
+                      <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${userColors[name]}`}>
+                        {name.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="text-sm font-medium text-stone-200 w-24 truncate">{name}</span>
+                      <div className="flex-1 h-2 rounded-full bg-stone-800 overflow-hidden">
+                        <div className="h-full rounded-full bg-amber-500/60 transition-all" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="text-xs font-mono text-stone-400 w-8 text-right">{count}</span>
+                      {streaks[name] > 1 && (
+                        <span className="flex items-center gap-0.5 text-[10px] text-orange-400">
+                          <Flame className="h-3 w-3" />{streaks[name]}d
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
           </div>
         )
       })()}
@@ -154,7 +195,7 @@ export default function CommunityPage() {
                     <span className="text-xs text-stone-500 shrink-0">{stripBrand(e.platform_name)}</span>
                     <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                       e.via === "schedule" ? "bg-amber-500/20 text-amber-300" : e.via === "summit" ? "bg-emerald-500/20 text-emerald-300" : "bg-stone-700 text-stone-300"
-                    }`}>{e.via === "api" ? "manual" : e.via}</span>
+                    }`}>{e.via === "schedule" ? "schedule" : e.via === "summit" ? "summit" : "manual"}</span>
                     <span className="text-xs text-stone-600 shrink-0">{timeAgo(e.at)}</span>
                   </div>
                 ))}

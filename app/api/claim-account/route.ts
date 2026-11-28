@@ -1,6 +1,14 @@
 import { getSession } from "@/lib/session"
 import { getUser, addAccountId, removeAccountId, syncAccountIds } from "@/lib/users"
 
+export async function GET() {
+  const session = await getSession()
+  if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 })
+  const user = getUser(session.id)
+  if (!user) return Response.json({ error: "Not found" }, { status: 401 })
+  return Response.json({ accountIds: user.accountIds })
+}
+
 export async function POST(req: Request) {
   const session = await getSession()
   if (!session) return Response.json({ error: "Unauthorized" }, { status: 401 })

@@ -29,14 +29,24 @@ export default function HistoryPage() {
 
   useEffect(() => { refresh() }, [refresh])
 
+  const platforms = useMemo(() => [...new Set(entries.map(e => e.platform_name))], [entries])
+  const vias = useMemo(() => [...new Set(entries.map(e => e.via === "api" || e.via === "discord" ? "manual" : e.via))], [entries])
+
+  useEffect(() => {
+    if (loading) return
+    const params = new URLSearchParams(window.location.search)
+    const p = params.get("platform")
+    if (p && platforms.includes(p)) {
+      setPlatformFilter(p)
+      window.history.replaceState({}, "", "/history")
+    }
+  }, [loading, platforms])
+
   useEffect(() => {
     const h = () => refresh()
     window.addEventListener("summit:refresh", h)
     return () => window.removeEventListener("summit:refresh", h)
   }, [refresh])
-
-  const platforms = useMemo(() => [...new Set(entries.map(e => e.platform_name))], [entries])
-  const vias = useMemo(() => [...new Set(entries.map(e => e.via))], [entries])
 
   const filtered = useMemo(() => {
     let result = entries
@@ -45,7 +55,7 @@ export default function HistoryPage() {
       result = result.filter(e => e.task.toLowerCase().includes(q) || e.platform_name.toLowerCase().includes(q))
     }
     if (platformFilter) result = result.filter(e => e.platform_name === platformFilter)
-    if (viaFilter) result = result.filter(e => e.via === viaFilter)
+    if (viaFilter) result = result.filter(e => viaFilter === "manual" ? e.via !== "schedule" && e.via !== "summit" : e.via === viaFilter)
     return result
   }, [entries, search, platformFilter, viaFilter])
 
@@ -109,7 +119,7 @@ export default function HistoryPage() {
         {vias.length > 1 && (
           <select value={viaFilter} onChange={(e) => setViaFilter(e.target.value)} className="input w-auto">
             <option value="">All sources</option>
-            {vias.map(v => <option key={v} value={v}>{v === "api" ? "manual" : v}</option>)}
+            {vias.map(v => <option key={v} value={v}>{v}</option>)}
           </select>
         )}
       </div>
@@ -167,7 +177,7 @@ export default function HistoryPage() {
                         e.via === "schedule" ? "bg-amber-500/20 text-amber-300"
                           : "bg-stone-700 text-stone-300"
                       }`}>
-                        {e.via === "api" ? "manual" : e.via}
+                        {e.via === "schedule" ? "schedule" : "manual"}
                       </span>
                       <span className="text-xs text-stone-600 shrink-0" title={new Date(e.at).toLocaleString()}>
                         {timeAgo(e.at)}

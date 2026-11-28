@@ -6,7 +6,7 @@ import { Shell } from "@/components/shell"
 import { Tabs } from "@/components/tabs"
 import { api, stripBrand } from "@/lib/api"
 import type { Settings, PlatformSettings, Platform } from "@/lib/types"
-import { Save, Settings2, Sliders, BookOpen, Palette, RotateCcw, Lock, GraduationCap } from "lucide-react"
+import { Save, Settings2, Sliders, BookOpen, Palette, RotateCcw, Lock, GraduationCap, Bell } from "lucide-react"
 import { useToast } from "@/components/toast"
 import { useTheme, THEMES, type ThemeId } from "@/components/theme"
 
@@ -133,6 +133,15 @@ export default function SettingsPage() {
             </Field>
           </div>
           <SaveBtn onClick={saveGeneral} saving={saving} />
+
+          <div className="rounded-xl border border-stone-800 bg-stone-900 p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-amber-400" />
+              <h3 className="text-sm font-semibold text-stone-200">Browser Notifications</h3>
+            </div>
+            <p className="text-xs text-stone-500">Get notified when tasks complete, even when you&apos;re on another tab</p>
+            <NotificationToggle />
+          </div>
 
           <div className="rounded-xl border border-stone-800 bg-stone-900 p-5 space-y-2">
             <h3 className="text-sm font-semibold text-stone-200">Setup Wizard</h3>
@@ -561,6 +570,41 @@ function PasswordChange() {
         </Field>
       </div>
       <SaveBtn onClick={submit} saving={saving} />
+    </div>
+  )
+}
+
+function NotificationToggle() {
+  const [perm, setPerm] = useState<NotificationPermission>("default")
+  useEffect(() => {
+    if (typeof Notification !== "undefined") setPerm(Notification.permission)
+  }, [])
+
+  const request = async () => {
+    if (typeof Notification === "undefined") return
+    const result = await Notification.requestPermission()
+    setPerm(result)
+    if (result === "granted") new Notification("Summit", { body: "Notifications enabled!" })
+  }
+
+  if (typeof window !== "undefined" && typeof Notification === "undefined") {
+    return <p className="text-xs text-stone-500">Your browser doesn&apos;t support notifications</p>
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="text-sm text-stone-300">
+        {perm === "granted" ? "Enabled" : perm === "denied" ? "Blocked by browser" : "Not enabled"}
+      </div>
+      {perm === "default" && (
+        <button onClick={request} className="btn-primary text-xs px-4 py-2">Enable</button>
+      )}
+      {perm === "granted" && (
+        <span className="text-xs text-emerald-400">Active</span>
+      )}
+      {perm === "denied" && (
+        <span className="text-xs text-red-400">Reset in browser settings</span>
+      )}
     </div>
   )
 }

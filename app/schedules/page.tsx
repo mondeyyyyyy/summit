@@ -6,7 +6,7 @@ import { Shell } from "@/components/shell"
 import { Tabs } from "@/components/tabs"
 import { api, stripBrand } from "@/lib/api"
 import type { Schedule, Account, PlatformSettings } from "@/lib/types"
-import { Plus, Trash2, ToggleLeft, ToggleRight, Clock, Settings2, Zap, CalendarDays, Bell, Copy } from "lucide-react"
+import { Plus, Trash2, ToggleLeft, ToggleRight, Clock, Settings2, Zap, CalendarDays, Bell, Copy, Bookmark } from "lucide-react"
 import { useToast } from "@/components/toast"
 import { useConfirm } from "@/components/confirm"
 
@@ -21,6 +21,15 @@ const TIME_PRESETS = [
   { label: "After school", hour: 16, minute: 0 },
   { label: "Evening", hour: 18, minute: 0 },
   { label: "Night", hour: 21, minute: 0 },
+]
+
+const TEMPLATES = [
+  { name: "Weekday homework", desc: "Mon–Fri after school", days: ["monday", "tuesday", "wednesday", "thursday", "friday"], hour: 16, minute: 0 },
+  { name: "Every evening", desc: "All 7 days at 6pm", days: DAYS, hour: 18, minute: 0 },
+  { name: "Weekend catchup", desc: "Sat & Sun morning", days: ["saturday", "sunday"], hour: 10, minute: 0 },
+  { name: "Twice a week", desc: "Tue & Thu evening", days: ["tuesday", "thursday"], hour: 18, minute: 0 },
+  { name: "Night owl", desc: "Every day at 9pm", days: DAYS, hour: 21, minute: 0 },
+  { name: "School mornings", desc: "Mon–Fri before school", days: ["monday", "tuesday", "wednesday", "thursday", "friday"], hour: 7, minute: 30 },
 ]
 
 export default function SchedulesPage() {
@@ -197,6 +206,7 @@ export default function SchedulesPage() {
         tabs={[
           { id: "schedules", label: "Schedules", icon: <CalendarDays className="h-4 w-4" /> },
           { id: "timeline", label: "Timeline", icon: <Clock className="h-4 w-4" /> },
+          { id: "templates", label: "Templates", icon: <Bookmark className="h-4 w-4" /> },
         ]}
         active={tab}
         onChange={setTab}
@@ -480,6 +490,41 @@ export default function SchedulesPage() {
             </div>
             )
           })}
+        </div>
+      )}
+      {/* Templates */}
+      {tab === "templates" && (
+        <div className="space-y-3">
+          <p className="text-sm text-stone-400">Pick a template to pre-fill the schedule form</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {TEMPLATES.map(t => (
+              <button key={t.name} onClick={() => {
+                setSelectedDays(t.days)
+                setHour(t.hour)
+                setMinute(t.minute)
+                setShowForm(true)
+                setTab("schedules")
+              }}
+                className="rounded-xl border border-stone-800 bg-stone-900 p-4 text-left hover:border-amber-500/30 hover:bg-stone-900/80 transition-all group"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <Bookmark className="h-4 w-4 text-amber-500 group-hover:text-amber-400" />
+                  <span className="text-sm font-medium text-stone-200">{t.name}</span>
+                </div>
+                <p className="text-xs text-stone-500">{t.desc}</p>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {t.days.map(d => (
+                    <span key={d} className="rounded bg-stone-800 px-1.5 py-0.5 text-[10px] text-stone-400">
+                      {DAY_SHORT[DAYS.indexOf(d)]}
+                    </span>
+                  ))}
+                  <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400 font-mono">
+                    {String(t.hour).padStart(2, "0")}:{String(t.minute).padStart(2, "0")}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </Shell>
