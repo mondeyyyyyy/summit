@@ -1,0 +1,164 @@
+"use client"
+
+import { useEffect, useState, useCallback, useMemo } from "react"
+import { useAuth } from "@/lib/auth"
+import { Shell } from "@/components/shell"
+import { stripBrand } from "@/lib/api"
+import { Users, Clock, Trophy, TrendingUp } from "lucide-react"
+import { timeAgo } from "@/lib/time"
+
+interface FeedEntry {
+  task: string
+  platform: string
+  platform_name: string
+  via: string
+  at: string
+  username: string
+}
+
+export default function CommunityPage() {
+  const { user } = useAuth()
+  const [feed, setFeed] = useState<FeedEntry[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const refresh = useCallback(async () => {
+    if (!user) return
+    try {
+      const res = await fetch("/api/community")
+      if (res.ok) {
+        const data = await res.json()
+        setFeed(data.feed ?? [])
+      }
+    } catch {} finally { setLoading(false) }
+  }, [user])
+
+  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => {
+    const h = () => refresh()
+    window.addEventListener("summit:refresh", h)
+    return () => window.removeEventListener("summit:refresh", h)
+  }, [refresh])
+
+  const [todayStr, setTodayStr] = useState("")
+  const [yesterdayStr, setYesterdayStr] = useState("")
+  useEffect(() => {
+    const now = new Date()
+    setTodayStr(now.toDateString())
+    const y = new Date(now)
+    y.setDate(y.getDate() - 1)
+    setYesterdayStr(y.toDateString())
+  }, [])
+
+  const grouped = useMemo(() => {
+    const groups: Record<string, FeedEntry[]> = {}
+    for (const e of feed) {
+      const d = new Date(e.at)
+      const ds = d.toDateString()
+      const label = ds === todayStr ? "Today"
+        : ds === yesterdayStr ? "Yesterday"
+        : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+      ;(groups[label] ??= []).push(e)
+    }
+    return groups
+  }, [feed, todayStr, yesterdayStr])
+
+  const userColors: Record<string, string> = {}
+  const palette = ["bg-amber-500", "bg-emerald-500", "bg-sky-500", "bg-violet-500", "bg-rose-500", "bg-teal-500"]
+  let ci = 0
+  for (const e of feed) {
+    if (!(e.username in userColors)) {
+      userColors[e.username] = palette[ci++ % palette.length]
+    }
+  }
+
+  return (
+    <Shell>
+      <div className="mb-6">
+        <div className="flex items-center gap-2">
+          <Users className="h-5 w-5 text-amber-500" />
+          <h1 className="text-xl font-bold">Community</h1>
+        </div>
+        <p className="mt-1 text-sm text-stone-500">See what everyone's been working on this week</p>
+      </div>
+
+      {feed.length > 0 && (() => {
+        const counts: Record<string, number> = {}
+        for (const e of feed) counts[e.username] = (counts[e.username] ?? 0) + 1
+        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
+        const topUser = sorted[0]
+        return (
+          <div className="mb-6 flex flex-wrap gap-3">
+            <div className="flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5">
+              <TrendingUp className="h-4 w-4 text-amber-400" />
+              <span className="text-sm text-stone-300"><span className="font-semibold text-stone-100">{feed.length}</span> tasks this week</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5">
+              <Users className="h-4 w-4 text-emerald-400" />
+              <span className="text-sm text-stone-300"><span className="font-semibold text-stone-100">{sorted.length}</span> active users</span>
+            </div>
+            {topUser && (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-2.5">
+                <Trophy className="h-4 w-4 text-amber-400" />
+                <span className="text-sm text-stone-300"><span className="font-semibold text-amber-300">{topUser[0]}</span> — {topUser[1]} tasks</span>
+              </div>
+            )}
+          </div>
+        )
+      })()}
+
+      {loading ? (
+        <div className="space-y-4 animate-pulse">
+          {[1, 2].map(g => (
+            <div key={g}>
+              <div className="mb-2 h-3 w-20 rounded bg-stone-800" />
+              <div className="space-y-1">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="flex items-center gap-3 rounded-lg px-3 py-2.5">
+                    <div className="h-7 w-7 rounded-full bg-stone-800" />
+                    <div className="flex-1 h-4 rounded bg-stone-800" />
+                    <div className="h-3 w-16 rounded bg-stone-800" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : feed.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-12 text-center">
+          <Clock className="h-10 w-10 text-stone-700" />
+          <p className="font-medium text-stone-400">No activity yet</p>
+          <p className="text-sm text-stone-600">Completed tasks from all users will appear here</p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {Object.entries(grouped).map(([date, entries]) => (
+            <div key={date}>
+              <h3 className="mb-2 text-xs font-semibold text-stone-500 uppercase tracking-wider">{date}</h3>
+              <div className="space-y-1">
+                {entries.map((e, i) => (
+                  <div key={i} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-stone-900/50 transition-colors">
+                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${userColors[e.username]}`}>
+                      {e.username.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-stone-200">{e.username}</span>
+                        <span className="text-xs text-stone-600">completed</span>
+                      </div>
+                      <span className="text-sm text-stone-400 truncate block">{e.task}</span>
+                    </div>
+                    <span className="text-xs text-stone-500 shrink-0">{stripBrand(e.platform_name)}</span>
+                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      e.via === "schedule" ? "bg-amber-500/20 text-amber-300" : "bg-stone-700 text-stone-300"
+                    }`}>{e.via}</span>
+                    <span className="text-xs text-stone-600 shrink-0">{timeAgo(e.at)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Shell>
+  )
+}
