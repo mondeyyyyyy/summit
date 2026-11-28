@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { api } from "@/lib/api"
+import { api, stripBrand } from "@/lib/api"
 import type { Platform, Login, Task } from "@/lib/types"
 import {
   Mountain, ChevronRight, ChevronLeft, Check, Eye, EyeOff,
@@ -218,7 +218,7 @@ export function SetupWizard({ userId, onComplete }: Props) {
                 <label className="mb-1 block text-sm font-medium text-stone-300">Platform</label>
                 <select value={platform} onChange={e => setPlatform(e.target.value)} className="input">
                   <option value="">Select platform…</option>
-                  {platforms.map(p => <option key={p.platform} value={p.platform}>{p.platform_name}</option>)}
+                  {platforms.map(p => <option key={p.platform} value={p.platform}>{stripBrand(p.platform_name)}</option>)}
                 </select>
               </div>
               <div>
@@ -267,7 +267,7 @@ export function SetupWizard({ userId, onComplete }: Props) {
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-stone-100">Account Added</h2>
-                  <p className="text-xs text-stone-400">{loginState.platform_name} · {loginState.account?.name}</p>
+                  <p className="text-xs text-stone-400">{stripBrand(loginState.platform_name)} · {loginState.account?.name}</p>
                 </div>
               </div>
 
@@ -446,7 +446,7 @@ export function SetupWizard({ userId, onComplete }: Props) {
                 {accountAdded && (
                   <div className="flex items-center gap-2 text-stone-300">
                     <Check className="h-4 w-4 text-emerald-400 shrink-0" />
-                    Account added ({loginState?.platform_name})
+                    Account added ({stripBrand(loginState?.platform_name ?? "")})
                   </div>
                 )}
                 <div className="flex items-center gap-2 text-stone-300">
