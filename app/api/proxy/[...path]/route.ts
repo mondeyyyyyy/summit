@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server"
 import { getSession } from "@/lib/session"
-import { getUser, addPlatform, addSchedule, removeSchedule, addAccountId, removeAccountId } from "@/lib/users"
+import { getUser, addPlatform, addSchedule, removeSchedule, addAccountId, removeAccountId, syncScheduleIds, syncAccountIds } from "@/lib/users"
 import { getJobsUsedToday, incrementJobsToday } from "@/lib/job-tracker"
 
 const BASE = "https://senai.uk/api/v1"
@@ -125,6 +125,18 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       const d = data as { platforms: { platform: string }[]; [k: string]: unknown }
       d.platforms = d.platforms.filter(p => user.platforms.includes(p.platform))
       return Response.json(d, { status: proxyRes.status })
+    }
+  }
+
+  // Sync IDs with SenAI so imported items are counted
+  if (proxyRes.ok && req.method === "GET") {
+    if (apiPath === "/schedules") {
+      const arr = Array.isArray(data) ? data : (data as { schedules?: unknown }).schedules
+      if (Array.isArray(arr)) syncScheduleIds(session.id, arr.map((s: { id: string }) => s.id))
+    }
+    if (apiPath === "/accounts") {
+      const arr = Array.isArray(data) ? data : (data as { accounts?: unknown }).accounts
+      if (Array.isArray(arr)) syncAccountIds(session.id, arr.map((a: { id: string }) => a.id))
     }
   }
 

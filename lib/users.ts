@@ -168,6 +168,18 @@ export function addAccountId(userId: string, accountId: string) {
   save(users)
 }
 
+export function syncAccountIds(userId: string, ids: string[]) {
+  const users = load()
+  const u = users.find(u => u.id === userId)
+  if (!u) return
+  const before = u.accountIds.length
+  const set = new Set(u.accountIds)
+  for (const id of ids) set.add(id)
+  if (set.size === before) return
+  u.accountIds = [...set]
+  save(users)
+}
+
 export function removeAccountId(userId: string, accountId: string) {
   const users = load()
   const u = users.find(u => u.id === userId)
@@ -189,6 +201,18 @@ export function addSchedule(userId: string, scheduleId: string) {
   const u = users.find(u => u.id === userId)
   if (!u) return
   u.scheduleIds.push(scheduleId)
+  save(users)
+}
+
+export function syncScheduleIds(userId: string, ids: string[]) {
+  const users = load()
+  const u = users.find(u => u.id === userId)
+  if (!u) return
+  const before = u.scheduleIds.length
+  const set = new Set(u.scheduleIds)
+  for (const id of ids) set.add(id)
+  if (set.size === before) return
+  u.scheduleIds = [...set]
   save(users)
 }
 
