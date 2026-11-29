@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react"
 import { useAuth } from "@/lib/auth"
 import { Shell } from "@/components/shell"
 import { stripBrand } from "@/lib/api"
-import { Users, Clock, Trophy, TrendingUp, Flame } from "lucide-react"
+import { Users, Clock, Trophy, TrendingUp, Flame, Search } from "lucide-react"
 import { timeAgo } from "@/lib/time"
 
 interface FeedEntry {
@@ -20,6 +20,7 @@ export default function CommunityPage() {
   const { user } = useAuth()
   const [feed, setFeed] = useState<FeedEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState("")
 
   const refresh = useCallback(async () => {
     if (!user) return
@@ -49,9 +50,15 @@ export default function CommunityPage() {
     setYesterdayStr(y.toDateString())
   }, [])
 
+  const filtered = useMemo(() => {
+    if (!search) return feed
+    const q = search.toLowerCase()
+    return feed.filter(e => e.task.toLowerCase().includes(q) || (e.username || "").toLowerCase().includes(q) || e.platform_name.toLowerCase().includes(q))
+  }, [feed, search])
+
   const grouped = useMemo(() => {
     const groups: Record<string, FeedEntry[]> = {}
-    for (const e of feed) {
+    for (const e of filtered) {
       const d = new Date(e.at)
       const ds = d.toDateString()
       const label = ds === todayStr ? "Today"
@@ -60,7 +67,7 @@ export default function CommunityPage() {
       ;(groups[label] ??= []).push(e)
     }
     return groups
-  }, [feed, todayStr, yesterdayStr])
+  }, [filtered, todayStr, yesterdayStr])
 
   const userColors: Record<string, string> = {}
   const palette = ["bg-amber-500", "bg-emerald-500", "bg-sky-500", "bg-violet-500", "bg-rose-500", "bg-teal-500"]
@@ -152,28 +159,39 @@ export default function CommunityPage() {
         )
       })()}
 
+      {feed.length > 3 && (
+        <div className="relative mb-4">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-500" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search tasks, users, platforms…" className="input pl-9 w-full" />
+        </div>
+      )}
+
       {loading ? (
-        <div className="space-y-4 animate-pulse">
+        <div className="space-y-4">
           {[1, 2].map(g => (
             <div key={g}>
-              <div className="mb-2 h-3 w-20 rounded bg-stone-800" />
+              <div className="mb-2 h-3 w-20 rounded skeleton" />
               <div className="space-y-1">
                 {[1, 2, 3].map(i => (
                   <div key={i} className="flex items-center gap-3 rounded-lg px-3 py-2.5">
-                    <div className="h-7 w-7 rounded-full bg-stone-800" />
-                    <div className="flex-1 h-4 rounded bg-stone-800" />
-                    <div className="h-3 w-16 rounded bg-stone-800" />
+                    <div className="h-7 w-7 rounded-full skeleton" />
+                    <div className="flex-1 h-4 rounded skeleton" />
+                    <div className="h-3 w-16 rounded skeleton" />
                   </div>
                 ))}
               </div>
             </div>
           ))}
         </div>
-      ) : feed.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
           <Clock className="h-10 w-10 text-stone-700" />
-          <p className="font-medium text-stone-400">No activity yet</p>
-          <p className="text-sm text-stone-600">Completed tasks from all users will appear here</p>
+          <p className="font-medium text-stone-400">{feed.length === 0 ? "No activity yet" : "No matching activity"}</p>
+          <p className="text-sm text-stone-600">{feed.length === 0 ? "Completed tasks from all users will appear here" : "Try adjusting your search"}</p>
+          {search && feed.length > 0 && (
+            <button onClick={() => setSearch("")} className="btn-secondary text-xs">Clear search</button>
+          )}
         </div>
       ) : (
         <div className="space-y-6">

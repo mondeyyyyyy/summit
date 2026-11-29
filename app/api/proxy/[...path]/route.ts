@@ -28,6 +28,16 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
     body = await req.text()
   }
 
+  // Ownership check: non-admins can only DELETE/PATCH their own resources
+  if ((req.method === "DELETE" || req.method === "PATCH") && user.role !== "admin") {
+    const accMatch = apiPath.match(/^\/accounts\/(.+)$/)
+    if (accMatch && !user.accountIds.includes(accMatch[1]))
+      return Response.json({ error: "Forbidden" }, { status: 403 })
+    const schedMatch = apiPath.match(/^\/schedules\/(.+)$/)
+    if (schedMatch && !user.scheduleIds.includes(schedMatch[1]))
+      return Response.json({ error: "Forbidden" }, { status: 403 })
+  }
+
   // Enforce per-user limits on creation
   if (req.method === "POST" && body) {
     try {
@@ -40,7 +50,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
         if (user.scheduleIds.length >= user.scheduleSlots)
           return Response.json({ error: `Schedule limit reached (${user.scheduleSlots} slot${user.scheduleSlots !== 1 ? "s" : ""})` }, { status: 403 })
       }
-      if (apiPath.match(/^\/logins\/[^/]+\/start$/)) {
+      if (apiPath.match(/^\/logins\/[^/]+\/start$/) && user.role !== "admin") {
         const used = getJobsUsedToday(session.id)
         if (used >= user.jobSlots)
           return Response.json({ error: `Daily task limit reached (${user.jobSlots}/day). Try again tomorrow or request more slots.` }, { status: 403 })

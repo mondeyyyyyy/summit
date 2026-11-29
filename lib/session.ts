@@ -1,7 +1,8 @@
-import { createHmac } from "crypto"
+import { createHmac, timingSafeEqual } from "crypto"
 import { cookies } from "next/headers"
 
-const SECRET = process.env.SESSION_SECRET || "summit-default-secret-change-me"
+if (!process.env.SESSION_SECRET) throw new Error("SESSION_SECRET env var is required")
+const SECRET = process.env.SESSION_SECRET
 const COOKIE = "summit_session"
 
 function sign(payload: string): string {
@@ -14,7 +15,9 @@ function verify(token: string): string | null {
   if (!b64 || !sig) return null
   const payload = Buffer.from(b64, "base64url").toString()
   const expected = createHmac("sha256", SECRET).update(payload).digest("hex")
-  if (sig !== expected) return null
+  try {
+    if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expected, "hex"))) return null
+  } catch { return null }
   return payload
 }
 
@@ -38,7 +41,8 @@ export async function getSession(): Promise<{ id: string; username: string } | n
   const raw = verify(token)
   if (!raw) return null
   try {
-    const { id, username } = JSON.parse(raw)
+    const { id, username, iat } = JSON.parse(raw)
+    if (iat && Date.now() - iat > 30 * 86400000) return null
     return { id, username }
   } catch {
     return null

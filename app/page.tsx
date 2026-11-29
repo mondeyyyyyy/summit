@@ -191,12 +191,12 @@ export default function DashboardPage() {
       {!senai && (
         <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="rounded-2xl border border-stone-800 bg-stone-900/50 p-3 sm:p-5 animate-pulse">
+            <div key={i} className="rounded-2xl border border-stone-800 bg-stone-900/50 p-3 sm:p-5">
               <div className="flex items-center gap-2 sm:gap-3">
-                <div className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-stone-800" />
+                <div className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-xl skeleton" />
                 <div className="space-y-2">
-                  <div className="h-3 w-12 sm:w-16 rounded bg-stone-800" />
-                  <div className="h-4 sm:h-5 w-16 sm:w-20 rounded bg-stone-800" />
+                  <div className="h-3 w-12 sm:w-16 rounded skeleton" />
+                  <div className="h-4 sm:h-5 w-16 sm:w-20 rounded skeleton" />
                 </div>
               </div>
             </div>

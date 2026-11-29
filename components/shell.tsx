@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth"
 import {
   LayoutDashboard, Users, Settings, Calendar, Clock,
   LogOut, Menu, X, Mountain, Shield, Activity, WifiOff, Sun, Moon,
+  RefreshCw, MoreHorizontal, Keyboard,
 } from "lucide-react"
 import { useState, useEffect, useCallback, type ReactNode } from "react"
 import { SetupWizard } from "@/components/setup-wizard"
@@ -198,9 +199,13 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="border-t border-stone-800/60 p-3">
           <div className="mb-2 flex items-center gap-2 px-3">
             <span className="truncate text-xs text-stone-500">{user.username}</span>
+            <button onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (?)"
+              className="ml-auto p-1 rounded-lg text-stone-600 hover:text-amber-400 transition-colors">
+              <Keyboard className="h-3.5 w-3.5" />
+            </button>
             <button onClick={() => setMode(mode === "dark" ? "light" : "dark")}
               title={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="ml-auto p-1 rounded-lg text-stone-500 hover:text-amber-400 transition-colors">
+              className="p-1 rounded-lg text-stone-500 hover:text-amber-400 transition-colors">
               {mode === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
             {apiOnline !== null && (
@@ -226,6 +231,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className="font-bold bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent">
             Summit
           </span>
+          <button onClick={() => window.dispatchEvent(new CustomEvent("summit:refresh"))} aria-label="Refresh" className="ml-auto p-2 text-stone-500 hover:text-amber-400 active:rotate-180 transition-all">
+            <RefreshCw className="h-4 w-4" />
+          </button>
         </header>
         {apiOnline === false && (
           <div className="flex items-center justify-center gap-2 bg-red-500/10 px-4 py-2 text-xs text-red-400 border-b border-red-500/20">
@@ -237,20 +245,38 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-stone-800/60 bg-stone-950/95 backdrop-blur-xl md:hidden" aria-label="Mobile">
-        {nav.slice(0, 5).map(({ href, label, icon: Icon }) => {
-          const active = pathname === href
-          return (
-            <Link key={href} href={href} className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors ${
-              active ? "text-amber-400" : "text-stone-500"
+      {(() => {
+        const morePaths = ["/community", "/settings", "/admin", "/plans"]
+        const moreActive = morePaths.includes(pathname)
+        return (
+          <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-stone-800/60 bg-stone-950/95 backdrop-blur-xl md:hidden" aria-label="Mobile">
+            {[
+              { href: "/", label: "Home", icon: LayoutDashboard },
+              { href: "/accounts", label: "Accounts", icon: Users },
+              { href: "/schedules", label: "Schedules", icon: Calendar },
+              { href: "/history", label: "History", icon: Clock },
+            ].map(({ href, label, icon: Icon }) => {
+              const active = pathname === href
+              return (
+                <Link key={href} href={href} className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors ${
+                  active ? "text-amber-400" : "text-stone-500"
+                }`}>
+                  {active && <span className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-6 rounded-full bg-amber-400" />}
+                  <Icon className="h-5 w-5" />
+                  {label}
+                </Link>
+              )
+            })}
+            <button onClick={() => setOpen(true)} className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors ${
+              moreActive ? "text-amber-400" : "text-stone-500"
             }`}>
-              {active && <span className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-6 rounded-full bg-amber-400" />}
-              <Icon className="h-5 w-5" />
-              {label}
-            </Link>
-          )
-        })}
-      </nav>
+              {moreActive && <span className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-6 rounded-full bg-amber-400" />}
+              <MoreHorizontal className="h-5 w-5" />
+              More
+            </button>
+          </nav>
+        )
+      })()}
 
       {showShortcuts && (
         <>

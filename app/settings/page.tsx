@@ -93,15 +93,15 @@ export default function SettingsPage() {
 
       {/* General */}
       {tab === "general" && !general && (
-        <div className="max-w-lg space-y-4 animate-pulse">
+        <div className="max-w-lg space-y-4">
           <div className="rounded-xl border border-stone-800 bg-stone-900 p-5 space-y-5">
             {[1, 2, 3].map(i => (
               <div key={i} className="flex items-center justify-between">
                 <div className="space-y-1.5">
-                  <div className="h-4 w-28 rounded bg-stone-800" />
-                  <div className="h-3 w-44 rounded bg-stone-800" />
+                  <div className="h-4 w-28 rounded skeleton" />
+                  <div className="h-3 w-44 rounded skeleton" />
                 </div>
-                <div className="h-6 w-11 rounded-full bg-stone-800" />
+                <div className="h-6 w-11 rounded-full skeleton" />
               </div>
             ))}
           </div>
@@ -320,10 +320,10 @@ export default function SettingsPage() {
 
       {/* Seneca Learning */}
       {tab === "seneca" && !platSettings && (
-        <div className="max-w-lg animate-pulse">
+        <div className="max-w-lg">
           <div className="rounded-xl border border-stone-800 bg-stone-900 p-5 space-y-5">
             {[1, 2, 3].map(i => (
-              <div key={i} className="h-10 rounded bg-stone-800" />
+              <div key={i} className="h-10 rounded skeleton" />
             ))}
           </div>
         </div>

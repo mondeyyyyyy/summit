@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session"
 import { getUser } from "@/lib/users"
 
-const API = process.env.SENAI_API_URL || "https://api.senai.bot"
+const API = "https://senai.uk/api/v1"
 const KEY = process.env.SENAI_API_KEY || ""
 
 export async function GET() {
@@ -34,7 +34,7 @@ export async function GET() {
           })
           if (!res.ok) return
           const { jobs } = await res.json() as { jobs: Array<{ id: string; task: string; progress?: { percent?: number; error?: string } }> }
-          const filtered = user.role === "admin" ? jobs : jobs.filter(j => user.accountIds.includes(j.id))
+          const filtered = user.role === "admin" ? jobs : jobs.filter((j: { platform?: string }) => j.platform && user.platforms.includes(j.platform))
           const currentIds = new Set(filtered.map(j => j.id))
 
           for (const prev of prevJobIds) {

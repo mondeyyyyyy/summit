@@ -371,15 +371,15 @@ export default function SchedulesPage() {
 
       {/* List view */}
       {tab === "schedules" && loading && (
-        <div className="space-y-2 animate-pulse">
+        <div className="space-y-2">
           {[1, 2, 3].map(i => (
             <div key={i} className="flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900 p-4">
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-28 rounded bg-stone-800" />
-                <div className="h-3 w-48 rounded bg-stone-800" />
+                <div className="h-4 w-28 rounded skeleton" />
+                <div className="h-3 w-48 rounded skeleton" />
               </div>
               <div className="flex gap-1.5">
-                {[1, 2, 3].map(j => <div key={j} className="h-7 w-7 rounded-lg bg-stone-800" />)}
+                {[1, 2, 3].map(j => <div key={j} className="h-7 w-7 rounded-lg skeleton" />)}
               </div>
             </div>
           ))}

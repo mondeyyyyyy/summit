@@ -35,7 +35,7 @@ function load(): User[] {
       accountIds: u.accountIds ?? [],
       accountSlots: u.accountSlots ?? 1,
       scheduleSlots: u.scheduleSlots ?? 2,
-      jobSlots: u.jobSlots ?? 3,
+      jobSlots: u.jobSlots ?? 10,
     }))
   } catch { return [] }
 }
@@ -84,7 +84,7 @@ export function createUser(username: string, password: string) {
     createdAt: new Date().toISOString(),
     accountSlots: 2,
     scheduleSlots: 2,
-    jobSlots: 3,
+    jobSlots: 10,
   }
   users.push(user)
   save(users)

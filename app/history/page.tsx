@@ -125,17 +125,17 @@ export default function HistoryPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-4 animate-pulse">
+        <div className="space-y-4">
           {[1, 2].map(g => (
             <div key={g}>
-              <div className="mb-2 h-3 w-20 rounded bg-stone-800" />
+              <div className="mb-2 h-3 w-20 rounded skeleton" />
               <div className="space-y-1">
                 {[1, 2, 3].map(i => (
                   <div key={i} className="flex items-center gap-3 rounded-lg px-3 py-2">
-                    <div className="flex-1 h-4 rounded bg-stone-800" />
-                    <div className="h-3 w-16 rounded bg-stone-800" />
-                    <div className="h-4 w-14 rounded bg-stone-800" />
-                    <div className="h-3 w-10 rounded bg-stone-800" />
+                    <div className="flex-1 h-4 rounded skeleton" />
+                    <div className="h-3 w-16 rounded skeleton" />
+                    <div className="h-4 w-14 rounded skeleton" />
+                    <div className="h-3 w-10 rounded skeleton" />
                   </div>
                 ))}
               </div>

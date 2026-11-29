@@ -133,13 +133,17 @@ export default function AccountsPage() {
     if (ids.length === 0) return
     setSubmitting(true)
     try {
-      const body: Record<string, unknown> = { tasks: ids }
+      const extras: Record<string, unknown> = {}
       if (loginState.platform === "maths") {
-        body.bookwork = bookwork
-        body.working_out_pdf = workingOutPdf
+        extras.bookwork = bookwork
+        extras.working_out_pdf = workingOutPdf
       }
-      await api.startTasks(loginState.id, body)
-      toast(`Started ${ids.length} task${ids.length > 1 ? "s" : ""}`, "success")
+      const results = await Promise.allSettled(
+        ids.map(taskId => api.startTasks(loginState.id, { tasks: [taskId], ...extras }))
+      )
+      const ok = results.filter(r => r.status === "fulfilled").length
+      const fail = results.length - ok
+      toast(`Started ${ok} task${ok !== 1 ? "s" : ""}${fail ? `, ${fail} failed` : ""}`, ok > 0 ? "success" : "error")
       setView("list")
       setLoginState(null)
     } catch (e) {
@@ -250,26 +254,24 @@ export default function AccountsPage() {
     if (!go) return
     setBatchRunning(true)
     const ids = Array.from(batchSelected)
-    let ok = 0, fail = 0
-    for (const accId of ids) {
-      const acc = accounts.find(a => a.id === accId)
-      setBatchProgress(`Signing into ${acc?.alias || acc?.name || accId}…`)
-      try {
-        const { id } = await api.login({ account_id: accId })
-        const status = await new Promise<Login>((resolve) => {
-          const poll = async () => {
-            const s = await api.loginStatus(id)
-            if (s.status === "ready" || s.error) resolve(s)
-            else setTimeout(poll, 2000)
-          }
-          poll()
-        })
-        if (status.error || status.tasks.length === 0) { fail++; continue }
-        setBatchProgress(`Starting tasks for ${acc?.alias || acc?.name || accId}…`)
-        await api.startTasks(status.id, { tasks: status.tasks.map((t: Task) => t.id) })
-        ok++
-      } catch { fail++ }
-    }
+    setBatchProgress(`Starting ${ids.length} accounts…`)
+    const results = await Promise.allSettled(ids.map(async (accId) => {
+      const { id } = await api.login({ account_id: accId })
+      const status = await new Promise<Login>((resolve) => {
+        const poll = async () => {
+          const s = await api.loginStatus(id)
+          if (s.status === "ready" || s.error) resolve(s)
+          else setTimeout(poll, 2000)
+        }
+        poll()
+      })
+      if (status.error || status.tasks.length === 0) throw new Error("no tasks")
+      await Promise.allSettled(
+        status.tasks.map((t: Task) => api.startTasks(status.id, { tasks: [t.id] }))
+      )
+    }))
+    const ok = results.filter(r => r.status === "fulfilled").length
+    const fail = results.length - ok
     setBatchRunning(false)
     setBatchProgress("")
     setBatchSelected(new Set())
@@ -502,15 +504,15 @@ export default function AccountsPage() {
       />
 
       {tab === "accounts" && loading && (
-        <div className="space-y-2 animate-pulse">
+        <div className="space-y-2">
           {[1, 2, 3].map(i => (
             <div key={i} className="flex items-center gap-3 rounded-xl border border-stone-800 bg-stone-900 p-4">
               <div className="flex-1 space-y-2">
-                <div className="h-4 w-32 rounded bg-stone-800" />
-                <div className="h-3 w-20 rounded bg-stone-800" />
+                <div className="h-4 w-32 rounded skeleton" />
+                <div className="h-3 w-20 rounded skeleton" />
               </div>
               <div className="flex gap-2">
-                {[1, 2, 3, 4].map(j => <div key={j} className="h-7 w-7 rounded-lg bg-stone-800" />)}
+                {[1, 2, 3, 4].map(j => <div key={j} className="h-7 w-7 rounded-lg skeleton" />)}
               </div>
             </div>
           ))}

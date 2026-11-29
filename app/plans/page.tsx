@@ -39,13 +39,13 @@ export default function PlansPage() {
       <h1 className="mb-6 text-xl font-bold">Plans & Usage</h1>
 
       {!senai && (
-        <div className="space-y-6 animate-pulse">
+        <div className="space-y-6">
           <div className="rounded-2xl border border-stone-800 bg-stone-900/50 p-6">
             <div className="flex items-center gap-4">
-              <div className="h-14 w-14 rounded-2xl bg-stone-800" />
+              <div className="h-14 w-14 rounded-2xl skeleton" />
               <div className="space-y-2">
-                <div className="h-5 w-24 rounded bg-stone-800" />
-                <div className="h-3 w-40 rounded bg-stone-800" />
+                <div className="h-5 w-24 rounded skeleton" />
+                <div className="h-3 w-40 rounded skeleton" />
               </div>
             </div>
           </div>
@@ -53,10 +53,10 @@ export default function PlansPage() {
             {[1, 2, 3, 4].map(i => (
               <div key={i} className="rounded-2xl border border-stone-800 bg-stone-900/50 p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="h-4 w-4 rounded bg-stone-800" />
-                  <div className="h-3 w-16 rounded bg-stone-800" />
+                  <div className="h-4 w-4 rounded skeleton" />
+                  <div className="h-3 w-16 rounded skeleton" />
                 </div>
-                <div className="h-5 w-20 rounded bg-stone-800" />
+                <div className="h-5 w-20 rounded skeleton" />
               </div>
             ))}
           </div>
