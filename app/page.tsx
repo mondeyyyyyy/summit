@@ -204,7 +204,7 @@ export default function DashboardPage() {
         </div>
       )}
       {stats.length > 0 && (
-        <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 stagger-in">
           {stats.map(({ Icon, label, value, bg, border, iconColor }) => (
             <div key={label} className={`rounded-2xl border ${border} bg-gradient-to-br ${bg} p-3 sm:p-5`}>
               <div className="flex items-center gap-2 sm:gap-3">

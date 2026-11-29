@@ -96,15 +96,17 @@ export default function AdminPage() {
     else toast("Failed to delete user", "error")
   }
 
-  const resetPw = async (u: SummitUser) => {
-    const pw = prompt(`New password for "${u.username}" (min 6 chars):`)
-    if (!pw || pw.length < 6) { if (pw !== null) toast("Password must be at least 6 characters", "error"); return }
+  const [resetTarget, setResetTarget] = useState<SummitUser | null>(null)
+  const [resetPwValue, setResetPwValue] = useState("")
+
+  const submitResetPw = async () => {
+    if (!resetTarget || resetPwValue.length < 6) { toast("Password must be at least 6 characters", "error"); return }
     const res = await fetch("/api/admin/users", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: u.id, resetPassword: pw }),
+      body: JSON.stringify({ id: resetTarget.id, resetPassword: resetPwValue }),
     })
-    if (res.ok) toast(`Password reset for ${u.username}`, "success")
+    if (res.ok) { toast(`Password reset for ${resetTarget.username}`, "success"); setResetTarget(null); setResetPwValue("") }
     else toast("Failed to reset password", "error")
   }
 
@@ -294,7 +296,7 @@ export default function AdminPage() {
               {u.id !== user?.id && (
                 <div className="flex gap-0.5">
                   <button
-                    onClick={() => resetPw(u)}
+                    onClick={() => { setResetTarget(u); setResetPwValue("") }}
                     title="Reset password"
                     className="rounded-lg p-2 text-stone-500 hover:bg-stone-800 hover:text-sky-400 transition-colors"
                   >
@@ -322,6 +324,22 @@ export default function AdminPage() {
             <p className="text-sm text-stone-500">No users match "{search}"</p>
           )}
         </div>
+      )}
+      {resetTarget && (
+        <>
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setResetTarget(null)} />
+          <div className="fixed left-1/2 top-1/2 z-50 w-80 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-stone-800 bg-stone-900 p-6 shadow-2xl">
+            <h3 className="mb-1 text-sm font-bold text-stone-200">Reset Password</h3>
+            <p className="mb-4 text-xs text-stone-500">New password for <span className="text-stone-300">{resetTarget.username}</span></p>
+            <input type="password" value={resetPwValue} onChange={(e) => setResetPwValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submitResetPw()}
+              placeholder="Min 6 characters…" autoFocus className="input mb-4" />
+            <div className="flex gap-2">
+              <button onClick={submitResetPw} disabled={resetPwValue.length < 6} className="btn-primary flex-1 disabled:opacity-50">Reset</button>
+              <button onClick={() => setResetTarget(null)} className="btn-secondary flex-1">Cancel</button>
+            </div>
+          </div>
+        </>
       )}
     </Shell>
   )

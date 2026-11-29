@@ -204,7 +204,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {mode === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             </button>
             {apiOnline !== null && (
-              <span title={apiOnline ? "Connected" : "Connection lost"} className={`h-2 w-2 shrink-0 rounded-full ${apiOnline ? "bg-emerald-500" : "bg-red-500 animate-pulse"}`} />
+              <span title={apiOnline ? "Connected" : "Connection lost"} className={`h-2 w-2 shrink-0 rounded-full transition-colors ${apiOnline ? "bg-emerald-500 animate-pulse-dot" : "bg-red-500 animate-pulse"}`} />
             )}
           </div>
           <button
@@ -241,9 +241,10 @@ export function Shell({ children }: { children: ReactNode }) {
         {nav.slice(0, 5).map(({ href, label, icon: Icon }) => {
           const active = pathname === href
           return (
-            <Link key={href} href={href} className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors ${
+            <Link key={href} href={href} className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors ${
               active ? "text-amber-400" : "text-stone-500"
             }`}>
+              {active && <span className="absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-6 rounded-full bg-amber-400" />}
               <Icon className="h-5 w-5" />
               {label}
             </Link>

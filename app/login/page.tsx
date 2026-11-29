@@ -128,6 +128,7 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
+        <p className="text-center text-[10px] text-stone-700 mt-6">Summit · Private beta</p>
       </div>
     </div>
   )
